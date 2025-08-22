@@ -1,0 +1,3283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geldtransfer Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/uuid@latest/dist/umd/uuid.min.js"></script>
+    
+
+</head>
+<body class="bg-gray-100">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="flex justify-between items-center px-6 py-4">
+            <h1 class="text-2xl font-bold text-gray-900">Geldtransfer Tracker</h1>
+            <div class="flex items-center space-x-4">
+                <span id="user-info" class="text-sm text-gray-600 hidden">
+                    Angemeldet als: <span id="current-user" class="font-medium"></span>
+                </span>
+                <button id="logout-btn" onclick="logout()" class="text-sm text-red-600 hover:text-red-800 hidden">
+                    Abmelden
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-800 min-h-screen">
+            <nav class="mt-8">
+                <ul class="space-y-2">
+                    <li><button onclick="showPage('dashboard')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md bg-gray-900 text-white">
+                        <i data-lucide="home" class="mr-3 h-5 w-5"></i>Dashboard
+                    </button></li>
+                    <li><button onclick="showPage('transfers')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                        <i data-lucide="credit-card" class="mr-3 h-5 w-5"></i>Transfers
+                    </button></li>
+                    <li><button onclick="showPage('dropouts')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                        <i data-lucide="user-x" class="mr-3 h-5 w-5"></i>Drop-Outs
+                    </button></li>
+                    <li><button onclick="showPage('users')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                        <i data-lucide="users" class="mr-3 h-5 w-5"></i>Mitarbeiter
+                    </button></li>
+                    <li><button onclick="showPage('providers')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                        <i data-lucide="building-2" class="mr-3 h-5 w-5"></i>Anbieter
+                    </button></li>
+                    <li><button onclick="showPage('audit')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                        <i data-lucide="file-text" class="mr-3 h-5 w-5"></i>Audit-Log
+                    </button></li>
+                                         <li><button onclick="showPage('shifts')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                         <i data-lucide="clock" class="mr-3 h-5 w-5"></i>Schichten
+                     </button></li>
+                     <li><button onclick="showPage('timeTracking')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                         <i data-lucide="timer" class="mr-3 h-5 w-5"></i>Zeiterfassung
+                     </button></li>
+                     <li><button onclick="showPage('security')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                         <i data-lucide="shield" class="mr-3 h-5 w-5"></i>Sicherheit
+                     </button></li>
+                     <li><button onclick="showPage('settings')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                         <i data-lucide="settings" class="mr-3 h-5 w-5"></i>Einstellungen
+                     </button></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6">
+            <!-- Dashboard -->
+            <div id="dashboard" class="page-content">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Dashboard</h2>
+                </div>
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="p-3 rounded-full bg-blue-500 bg-opacity-10">
+                                <i data-lucide="credit-card" class="h-6 w-6 text-blue-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Western Union</p>
+                                <p class="text-2xl font-bold text-gray-900" id="wu-amount">0,00 €</p>
+                                <p class="text-xs text-gray-500" id="wu-fees">+ 0,00 € Gebühren</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="showProviderTransfers('Western Union')" class="flex-1 px-3 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">
+                                Details anzeigen
+                            </button>
+                            <button onclick="showMoneyPickupModal('Western Union')" class="flex-1 px-3 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700">
+                                Geld abholen
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="p-3 rounded-full bg-green-500 bg-opacity-10">
+                                <i data-lucide="credit-card" class="h-6 w-6 text-green-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Ria</p>
+                                <p class="text-2xl font-bold text-gray-900" id="ria-amount">1.019,00 €</p>
+                                <p class="text-xs text-gray-500" id="ria-fees">+ 15,00 € Gebühren</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="showProviderTransfers('Ria')" class="flex-1 px-3 py-2 bg-green-600 text-white text-sm rounded-md hover:bg-green-700">
+                                Details anzeigen
+                            </button>
+                            <button onclick="showMoneyPickupModal('Ria')" class="flex-1 px-3 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700">
+                                Geld abholen
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="p-3 rounded-full bg-purple-500 bg-opacity-10">
+                                <i data-lucide="credit-card" class="h-6 w-6 text-purple-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">MoneyGram</p>
+                                <p class="text-2xl font-bold text-gray-900" id="mg-amount">510,00 €</p>
+                                <p class="text-xs text-gray-500" id="mg-fees">+ 8,00 € Gebühren</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="showProviderTransfers('MoneyGram')" class="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded-md hover:bg-purple-700">
+                                Details anzeigen
+                            </button>
+                            <button onclick="showMoneyPickupModal('MoneyGram')" class="flex-1 px-3 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700">
+                                Geld abholen
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-indigo-500 bg-opacity-10">
+                                <i data-lucide="trending-up" class="h-6 w-6 text-indigo-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Gesamt</p>
+                                <p class="text-2xl font-bold text-gray-900" id="total-amount">1.552,00 €</p>
+                                <p class="text-xs text-gray-500" id="total-fees">inkl. 23,00 € Gebühren</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-red-500 bg-opacity-10">
+                                <i data-lucide="trending-down" class="h-6 w-6 text-red-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Drop-Outs</p>
+                                <p class="text-2xl font-bold text-gray-900" id="dropout-amount">255,00 €</p>
+                                <p class="text-xs text-gray-500" id="dropout-fees">inkl. 5,00 € Gebühren</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Anbieter-Vergleich</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center">
+                                <span class="w-24 text-sm text-gray-600">Western Union</span>
+                                <div class="flex-1 bg-gray-200 rounded-full h-6 mx-4">
+                                    <div id="wu-bar" class="bg-blue-500 h-6 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <span id="wu-value" class="w-20 text-sm font-medium text-gray-900">0 €</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-24 text-sm text-gray-600">Ria</span>
+                                <div class="flex-1 bg-gray-200 rounded-full h-6 mx-4">
+                                    <div id="ria-bar" class="bg-green-500 h-6 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <span id="ria-value" class="w-20 text-sm font-medium text-gray-900">0 €</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-24 text-sm text-gray-600">MoneyGram</span>
+                                <div class="flex-1 bg-gray-200 rounded-full h-6 mx-4">
+                                    <div id="mg-bar" class="bg-purple-500 h-6 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <span id="mg-value" class="w-20 text-sm font-medium text-gray-900">0 €</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Monatliche Entwicklung</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center">
+                                <span class="w-24 text-sm text-gray-600">Jan</span>
+                                <div class="flex-1 bg-gray-200 rounded-full h-6 mx-4">
+                                    <div id="jan-bar" class="bg-indigo-500 h-6 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <span id="jan-value" class="w-20 text-sm font-medium text-gray-900">0 €</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-24 text-sm text-gray-600">Feb</span>
+                                <div class="flex-1 bg-gray-200 rounded-full h-6 mx-4">
+                                    <div id="feb-bar" class="bg-indigo-500 h-6 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <span id="feb-value" class="w-20 text-sm font-medium text-gray-900">0 €</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-24 text-sm text-sm text-gray-600">Mär</span>
+                                <div class="flex-1 bg-gray-200 rounded-full h-6 mx-4">
+                                    <div id="mar-bar" class="bg-indigo-500 h-6 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <span id="mar-value" class="w-20 text-sm font-medium text-gray-900">0 €</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status-Übersicht -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Status-Übersicht</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="text-center p-4 bg-green-50 rounded-lg">
+                            <div class="text-2xl font-bold text-green-600" id="status-completed">0</div>
+                            <div class="text-sm text-green-700">Abgeschlossen</div>
+                        </div>
+                        <div class="text-center p-4 bg-yellow-50 rounded-lg">
+                            <div class="text-2xl font-bold text-yellow-600" id="status-pending">0</div>
+                            <div class="text-sm text-yellow-700">Ausstehend</div>
+                        </div>
+                        <div class="text-center p-4 bg-red-50 rounded-lg">
+                            <div class="text-2xl font-bold text-red-600" id="status-cancelled">0</div>
+                            <div class="text-sm text-red-700">Storniert</div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- Schnellaktionen -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Schnellaktionen</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <button onclick="showModal('transferModal')" class="p-3 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
+                            <div class="text-center">
+                                <i data-lucide="plus" class="h-6 w-6 text-blue-600 mx-auto mb-2"></i>
+                                <div class="text-sm font-medium text-blue-900">Neue Transaktion</div>
+                            </div>
+                        </button>
+                                         <button onclick="showModal('userModal')" class="p-3 bg-green-50 hover:bg-green-100 rounded-lg transition-colors">
+                     <div class="text-center">
+                         <i data-lucide="users" class="h-6 w-6 text-green-600 mx-auto mb-2"></i>
+                         <div class="text-sm font-medium text-green-900">Neuer Mitarbeiter</div>
+                     </div>
+                 </button>
+                 <button onclick="showModal('dropoutModal')" class="p-3 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
+                     <div class="text-center">
+                         <i data-lucide="user-x" class="h-6 w-6 text-red-600 mx-auto mb-2"></i>
+                         <div class="text-sm font-medium text-red-900">Neuer Drop-Out</div>
+                     </div>
+                 </button>
+                 
+
+
+
+                    </div>
+                </div>
+
+                <!-- Recent Data -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Letzte Transfers</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                <div>
+                                    <p class="font-medium">Max Mustermann</p>
+                                    <p class="text-sm text-gray-600">RIA001</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold">1.019,00 €</p>
+                                    <p class="text-sm text-gray-600">Abgeschlossen</p>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                <div>
+                                    <p class="font-medium">Anna Schmidt</p>
+                                    <p class="text-sm text-gray-600">MG001</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold">510,00 €</p>
+                                    <p class="text-sm text-gray-600">Abgeschlossen</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Letzte Drop-Outs</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                <div>
+                                    <p class="font-medium">Peter Müller</p>
+                                    <p class="text-sm text-gray-600">WU001</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-red-600">50,00 €</p>
+                                    <p class="text-sm text-gray-600">Kunde nicht erschienen</p>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                <div>
+                                    <p class="font-medium">Lisa Weber</p>
+                                    <p class="text-sm text-gray-600">RIA002</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-red-600">200,00 €</p>
+                                    <p class="text-sm text-gray-600">Dokumente unvollständig</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transfers -->
+            <div id="transfers" class="page-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">Transfers</h2>
+                        <div id="filter-info" class="text-sm text-gray-600 mt-1"></div>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="clear-filter-btn" onclick="clearFilter()" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 hidden">
+                            Filter zurücksetzen
+                        </button>
+                        <button onclick="showModal('transferModal')" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center">
+                            <i data-lucide="plus" class="h-4 w-4 mr-2"></i>Neuer Transfer
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                                                 <thead class="bg-gray-50">
+                             <tr>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transaktions-Nr.</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anbieter</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Betrag</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gebühren</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gesamt</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Art</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mitarbeiter</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeit</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
+                             </tr>
+                         </thead>
+                        <tbody id="transfersTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Wird dynamisch gefüllt -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Dropouts -->
+            <div id="dropouts" class="page-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Drop-Outs</h2>
+                    <button onclick="showModal('cashWithdrawalModal')" class="bg-orange-600 text-white px-4 py-2 rounded-md hover:bg-orange-700 flex items-center">
+                        <i data-lucide="plus" class="h-4 w-4 mr-2"></i>Kassenabhebung
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                                                 <thead class="bg-gray-50">
+                             <tr>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transaktions-Nr.</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anbieter</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Betrag</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gebühren</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gesamt</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grund</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mitarbeiter</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeit</th>
+                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
+                             </tr>
+                         </thead>
+                        <tbody id="dropoutsTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Wird dynamisch gefüllt -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Users -->
+            <div id="users" class="page-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Mitarbeiter</h2>
+                    <button onclick="showModal('userModal')" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 flex items-center">
+                        <i data-lucide="plus" class="h-4 w-4 mr-2"></i>Neuer Mitarbeiter
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kontakt</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rolle</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Erstellt</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Wird dynamisch gefüllt -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Providers -->
+            <div id="providers" class="page-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Anbieter</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-blue-100">
+                                <div class="h-6 w-6 bg-blue-600 rounded"></div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-semibold text-gray-900">Western Union</h3>
+                                <p class="text-sm text-gray-600">Erstellt: Heute</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-green-100">
+                                <div class="h-6 w-6 bg-green-600 rounded"></div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-semibold text-gray-900">Ria</h3>
+                                <p class="text-sm text-gray-600">Erstellt: Heute</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-purple-100">
+                                <div class="h-6 w-6 bg-purple-600 rounded"></div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-semibold text-gray-900">MoneyGram</h3>
+                                <p class="text-sm text-gray-600">Erstellt: Heute</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Audit -->
+            <div id="audit" class="page-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Audit-Log</h2>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <p class="text-gray-600">Keine Audit-Einträge vorhanden.</p>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div id="settings" class="page-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Einstellungen</h2>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Anwendung</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-4 border border-gray-200 rounded-lg">
+                                    <h4 class="font-medium text-gray-900">Version</h4>
+                                    <p class="text-sm text-gray-600 mt-1">1.0.0</p>
+                                </div>
+                                <div class="p-4 border border-gray-200 rounded-lg">
+                                    <h4 class="font-medium text-gray-900">Entwickelt mit</h4>
+                                    <p class="text-sm text-gray-600 mt-1">HTML + JavaScript + Tailwind CSS</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Datenverwaltung</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <button onclick="exportData()" class="p-4 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors">
+                                    <div class="text-center">
+                                        <i data-lucide="download" class="h-8 w-8 text-blue-600 mx-auto mb-2"></i>
+                                        <h4 class="font-medium text-gray-900">JSON Export</h4>
+                                        <p class="text-sm text-gray-600 mt-1">Backup erstellen</p>
+                                    </div>
+                                </button>
+
+                                <button onclick="importData()" class="p-4 border border-green-200 rounded-lg hover:bg-green-50 transition-colors">
+                                    <div class="text-center">
+                                        <i data-lucide="upload" class="h-8 w-8 text-green-600 mx-auto mb-2"></i>
+                                        <h4 class="font-medium text-gray-900">Daten importieren</h4>
+                                        <p class="text-sm text-gray-600 mt-1">Backup wiederherstellen</p>
+                                    </div>
+                                </button>
+                                <button onclick="clearAllData()" class="p-4 border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
+                                    <div class="text-center">
+                                        <i data-lucide="trash-2" class="h-8 w-8 text-red-600 mx-auto mb-2"></i>
+                                        <h4 class="font-medium text-gray-900">Alle Daten löschen</h4>
+                                        <p class="text-sm text-gray-600 mt-1">Zurücksetzen</p>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">System-Informationen</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-4 border border-gray-200 rounded-lg">
+                                    <h4 class="font-medium text-gray-900">Gespeicherte Transfers</h4>
+                                    <p class="text-sm text-gray-600 mt-1" id="stored-transfers">0</p>
+                                </div>
+                                <div class="p-4 border border-gray-200 rounded-lg">
+                                    <h4 class="font-medium text-gray-900">Gespeicherte Dropouts</h4>
+                                    <p class="text-sm text-gray-600 mt-1" id="stored-dropouts">0</p>
+                                </div>
+                                <div class="p-4 border border-gray-200 rounded-lg">
+                                    <h4 class="font-medium text-gray-900">Gespeicherte Benutzer</h4>
+                                    <p class="text-sm text-gray-600 mt-1" id="stored-users">0</p>
+                                </div>
+                                <div class="p-4 border border-gray-200 rounded-lg">
+                                    <h4 class="font-medium text-gray-900">Letzte Speicherung</h4>
+                                    <p class="text-sm text-gray-600 mt-1" id="last-save">Nie</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                         </div>
+
+             <!-- Schichten -->
+             <div id="shifts" class="page-content hidden">
+                 <div class="flex justify-between items-center mb-6">
+                     <h2 class="text-2xl font-bold text-gray-900">Schichtverwaltung</h2>
+                     <div class="flex space-x-3">
+                         <button onclick="startShift()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 flex items-center">
+                             <i data-lucide="play" class="h-4 w-4 mr-2"></i>Schicht starten
+                         </button>
+                         <button onclick="endShift()" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 flex items-center">
+                             <i data-lucide="stop" class="h-4 w-4 mr-2"></i>Schicht beenden
+                         </button>
+                                                 <button onclick="showModal('shiftModal')" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center">
+                            <i data-lucide="plus" class="h-4 w-4 mr-2"></i>Neue Schicht
+                        </button>
+
+                     </div>
+                 </div>
+
+                 <!-- Aktuelle Schicht -->
+                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Aktuelle Schicht</h3>
+                     <div id="currentShift" class="text-center py-8">
+                         <div class="text-6xl text-gray-300 mb-4">⏰</div>
+                         <p class="text-gray-600">Keine aktive Schicht</p>
+                     </div>
+                 </div>
+
+                 <!-- Schichtplan -->
+                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Schichtplan</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
+                         <div class="text-center font-medium text-gray-700">Mo</div>
+                         <div class="text-center font-medium text-gray-700">Di</div>
+                         <div class="text-center font-medium text-gray-700">Mi</div>
+                         <div class="text-center font-medium text-gray-700">Do</div>
+                         <div class="text-center font-medium text-gray-700">Fr</div>
+                         <div class="text-center font-medium text-gray-700">Sa</div>
+                         <div class="text-center font-medium text-gray-700">So</div>
+                         
+                         <div id="monday-shift" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">-</div>
+                             <div class="text-gray-500">-</div>
+                         </div>
+                         <div id="tuesday-shift" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">-</div>
+                             <div class="text-gray-500">-</div>
+                         </div>
+                         <div id="wednesday-shift" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">-</div>
+                             <div class="text-gray-500">-</div>
+                         </div>
+                         <div id="thursday-shift" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">-</div>
+                             <div class="text-gray-500">-</div>
+                         </div>
+                         <div id="friday-shift" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">-</div>
+                             <div class="text-gray-500">-</div>
+                         </div>
+                         <div id="saturday-shift" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">-</div>
+                             <div class="text-gray-500">-</div>
+                         </div>
+                         <div id="sunday-shift" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">-</div>
+                             <div class="text-gray-500">-</div>
+                         </div>
+                     </div>
+                 </div>
+
+                 <!-- Schichtverlauf -->
+                 <div class="bg-white rounded-lg shadow p-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Schichtverlauf</h3>
+                     <div class="overflow-x-auto">
+                         <table class="min-w-full divide-y divide-gray-200">
+                             <thead class="bg-gray-50">
+                                 <tr>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mitarbeiter</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Schichtstart</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Schichtende</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dauer</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                 </tr>
+                             </thead>
+                             <tbody id="shiftsTableBody" class="bg-white divide-y divide-gray-200">
+                                 <!-- Wird dynamisch gefüllt -->
+                             </tbody>
+                         </table>
+                     </div>
+                 </div>
+             </div>
+
+             <!-- Zeiterfassung -->
+             <div id="timeTracking" class="page-content hidden">
+                 <div class="flex justify-between items-center mb-6">
+                     <h2 class="text-2xl font-bold text-gray-900">Zeiterfassung</h2>
+                     <div class="flex space-x-3">
+                         <button onclick="startBreak()" class="bg-yellow-600 text-white px-4 py-2 rounded-md hover:bg-yellow-700 flex items-center">
+                             <i data-lucide="coffee" class="h-4 w-4 mr-2"></i>Pause starten
+                         </button>
+                         <button onclick="endBreak()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 flex items-center">
+                             <i data-lucide="play" class="h-4 w-4 mr-2"></i>Pause beenden
+                         </button>
+                     </div>
+                 </div>
+
+                 <!-- Aktuelle Zeit -->
+                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Aktuelle Arbeitszeit</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                         <div class="text-center">
+                             <div class="text-3xl font-bold text-blue-600" id="currentTime">00:00:00</div>
+                             <div class="text-sm text-gray-600">Aktuelle Zeit</div>
+                         </div>
+                         <div class="text-center">
+                             <div class="text-3xl font-bold text-green-600" id="workTime">00:00:00</div>
+                             <div class="text-sm text-gray-600">Arbeitszeit heute</div>
+                         </div>
+                         <div class="text-center">
+                             <div class="text-3xl font-bold text-yellow-600" id="breakTime">00:00:00</div>
+                             <div class="text-sm text-gray-600">Pausenzeit heute</div>
+                         </div>
+                     </div>
+                 </div>
+
+                 <!-- Wochenübersicht -->
+                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Wochenübersicht</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
+                         <div class="text-center font-medium text-gray-700">Mo</div>
+                         <div class="text-center font-medium text-gray-700">Di</div>
+                         <div class="text-center font-medium text-gray-700">Mi</div>
+                         <div class="text-center font-medium text-gray-700">Do</div>
+                         <div class="text-center font-medium text-gray-700">Fr</div>
+                         <div class="text-center font-medium text-gray-700">Sa</div>
+                         <div class="text-center font-medium text-gray-700">So</div>
+                         
+                         <div id="monday-hours" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">0h</div>
+                             <div class="text-gray-500">0h Pause</div>
+                         </div>
+                         <div id="tuesday-hours" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">0h</div>
+                             <div class="text-gray-500">0h Pause</div>
+                         </div>
+                         <div id="wednesday-hours" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">0h</div>
+                             <div class="text-gray-500">0h Pause</div>
+                         </div>
+                         <div id="thursday-hours" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">0h</div>
+                             <div class="text-gray-500">0h Pause</div>
+                         </div>
+                         <div id="friday-hours" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">0h</div>
+                             <div class="text-gray-500">0h Pause</div>
+                         </div>
+                         <div id="saturday-hours" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">0h</div>
+                             <div class="text-gray-500">0h Pause</div>
+                         </div>
+                         <div id="sunday-hours" class="p-3 border border-gray-200 rounded-lg text-center text-sm">
+                             <div class="font-medium">0h</div>
+                             <div class="text-gray-500">0h Pause</div>
+                         </div>
+                     </div>
+                 </div>
+
+                 <!-- Überstunden -->
+                 <div class="bg-white rounded-lg shadow p-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Überstunden</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                         <div class="text-center p-4 bg-orange-50 rounded-lg">
+                             <div class="text-2xl font-bold text-orange-600" id="overtime-today">0h</div>
+                             <div class="text-sm text-orange-700">Heute</div>
+                         </div>
+                         <div class="text-center p-4 bg-red-50 rounded-lg">
+                             <div class="text-2xl font-bold text-red-600" id="overtime-week">0h</div>
+                             <div class="text-sm text-red-700">Diese Woche</div>
+                         </div>
+                         <div class="text-center p-4 bg-purple-50 rounded-lg">
+                             <div class="text-2xl font-bold text-purple-600" id="overtime-month">0h</div>
+                             <div class="text-sm text-purple-700">Dieser Monat</div>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+
+             <!-- Sicherheit -->
+             <div id="security" class="page-content hidden">
+                 <div class="flex justify-between items-center mb-6">
+                     <h2 class="text-2xl font-bold text-gray-900">Sicherheitsprotokoll</h2>
+                     <button onclick="exportSecurityLog()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center">
+                         <i data-lucide="download" class="h-4 w-4 mr-2"></i>Log exportieren
+                     </button>
+                 </div>
+
+                 <!-- Sicherheitsstatus -->
+                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Sicherheitsstatus</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                         <div class="text-center p-4 bg-green-50 rounded-lg">
+                             <div class="text-2xl font-bold text-green-600" id="active-sessions">0</div>
+                             <div class="text-sm text-green-700">Aktive Sessions</div>
+                         </div>
+                         <div class="text-center p-4 bg-blue-50 rounded-lg">
+                             <div class="text-2xl font-bold text-blue-600" id="login-attempts">0</div>
+                             <div class="text-sm text-blue-700">Login-Versuche heute</div>
+                         </div>
+                         <div class="text-center p-4 bg-yellow-50 rounded-lg">
+                             <div class="text-2xl font-bold text-yellow-600" id="failed-logins">0</div>
+                             <div class="text-sm text-yellow-700">Fehlgeschlagene Logins</div>
+                         </div>
+                         <div class="text-center p-4 bg-red-50 rounded-lg">
+                             <div class="text-2xl font-bold text-red-600" id="suspicious-activities">0</div>
+                             <div class="text-sm text-red-700">Verdächtige Aktivitäten</div>
+                         </div>
+                     </div>
+                 </div>
+
+                 <!-- Login-Protokoll -->
+                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Login-Protokoll</h3>
+                     <div class="overflow-x-auto">
+                         <table class="min-w-full divide-y divide-gray-200">
+                             <thead class="bg-gray-50">
+                                 <tr>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeitstempel</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benutzer</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktion</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IP-Adresse</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                 </tr>
+                             </thead>
+                             <tbody id="securityTableBody" class="bg-white divide-y divide-gray-200">
+                                 <!-- Wird dynamisch gefüllt -->
+                             </tbody>
+                         </table>
+                     </div>
+                 </div>
+
+                 <!-- Zugriffsprotokoll -->
+                 <div class="bg-white rounded-lg shadow p-6">
+                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Zugriffsprotokoll</h3>
+                     <div class="overflow-x-auto">
+                         <table class="min-w-full divide-y divide-gray-200">
+                             <thead class="bg-gray-50">
+                                 <tr>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeitstempel</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benutzer</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Seite/Aktion</th>
+                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
+                                 </tr>
+                             </thead>
+                             <tbody id="accessTableBody" class="bg-white divide-y divide-gray-200">
+                                 <!-- Wird dynamisch gefüllt -->
+                             </tbody>
+                         </table>
+                     </div>
+                 </div>
+             </div>
+         </main>
+     </div>
+
+            <!-- Login Modal -->
+        <!-- Login Modal -->
+        <div id="loginModal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Anmeldung</h2>
+                    <p class="text-sm text-gray-600 mt-2">Melden Sie sich mit Ihren Zugangsdaten an</p>
+                </div>
+                
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label for="loginUsername" class="block text-sm font-medium text-gray-700 mb-1">Benutzername</label>
+                        <input type="text" id="loginUsername" name="username" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label for="loginPassword" class="block text-sm font-medium text-gray-700 mb-1">Passwort</label>
+                        <input type="password" id="loginPassword" name="password" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        Anmelden
+                    </button>
+                </form>
+                
+                <div class="mt-4 text-center">
+                    <p class="text-sm text-gray-600">
+                        Demo-Zugang: <strong>admin</strong> / <strong>1234</strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    <!-- Transfer Modal -->
+    <div id="transferModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Neue Transaktion</h2>
+                <button onclick="hideModal('transferModal')" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <form class="space-y-4" onsubmit="createTransaction(event)">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter *</label>
+                    <select id="transactionProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="">Bitte wählen...</option>
+                        <option value="Western Union">Western Union</option>
+                        <option value="Ria">Ria</option>
+                        <option value="MoneyGram">MoneyGram</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Betrag (€) *</label>
+                    <input type="number" step="0.01" id="transactionAmount" onchange="calculateTransactionTotal()" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Gebühren (€) *</label>
+                    <input type="number" step="0.01" id="transactionFees" onchange="calculateTransactionTotal()" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Gesamtbetrag (€)</label>
+                    <input type="number" step="0.01" id="transactionTotal" readonly class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Transaktionsart *</label>
+                    <select id="transactionDirection" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="">Bitte wählen...</option>
+                        <option value="send">Geld verschicken</option>
+                        <option value="pickup">Geld abholen</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Referenznummer</label>
+                    <input type="text" id="referenceNumber" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Wird automatisch generiert" readonly>
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" onclick="hideModal('transferModal')" class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Abbrechen</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Erstellen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Drop-Out Modal -->
+    <div id="dropoutModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Neuer Drop-Out</h2>
+                <button onclick="hideModal('dropoutModal')" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <form class="space-y-4" onsubmit="createDropout(event)">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter *</label>
+                    <select id="dropoutProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="">Bitte wählen...</option>
+                        <option value="Western Union">Western Union</option>
+                        <option value="Ria">Ria</option>
+                        <option value="MoneyGram">MoneyGram</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Gesamtsumme (€) *</label>
+                    <input type="number" step="0.01" id="dropoutAmount" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Grund *</label>
+                    <textarea id="dropoutReason" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2" placeholder="Warum ist der Drop-Out passiert?" required></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Drop-Out Nummer</label>
+                    <input type="text" id="dropoutNumber" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Wird automatisch generiert" readonly>
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" onclick="hideModal('dropoutModal')" class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Abbrechen</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Drop-Out erstellen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Geld abholen Modal (für Provider) -->
+    <div id="moneyPickupModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Geld abholen</h2>
+                <button onclick="hideModal('moneyPickupModal')" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <form class="space-y-4" onsubmit="createMoneyPickup(event)">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter</label>
+                    <input type="text" id="pickupProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Aktueller Kontostand (€)</label>
+                    <input type="text" id="currentBalance" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Abholungsbetrag (€) *</label>
+                    <input type="number" step="0.01" id="pickupAmount" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Grund *</label>
+                    <textarea id="pickupReason" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2" placeholder="Warum wird das Geld abgeholt?" required></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Abholungsnummer</label>
+                    <input type="text" id="pickupNumber" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Wird automatisch generiert" readonly>
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" onclick="hideModal('moneyPickupModal')" class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Abbrechen</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Geld abholen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Kassenabhebung Modal -->
+    <div id="cashWithdrawalModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Kassenabhebung</h2>
+                <button onclick="hideModal('cashWithdrawalModal')" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <form class="space-y-4" onsubmit="createCashWithdrawal(event)">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter *</label>
+                    <select id="withdrawalProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="">Bitte wählen...</option>
+                        <option value="Western Union">Western Union</option>
+                        <option value="Ria">Ria</option>
+                        <option value="MoneyGram">MoneyGram</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Abhebungsbetrag (€) *</label>
+                    <input type="number" step="0.01" id="withdrawalAmount" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Grund (optional)</label>
+                    <textarea id="withdrawalReason" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2" placeholder="Warum wird das Geld abgehoben?"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Abhebungsnummer</label>
+                    <input type="text" id="withdrawalNumber" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Wird automatisch generiert" readonly>
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" onclick="hideModal('cashWithdrawalModal')" class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Abbrechen</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700">Abhebung erstellen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div id="userModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-lg max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Neuer Mitarbeiter</h2>
+                <button onclick="hideModal('userModal')" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <form class="space-y-4" onsubmit="createUser(event)">
+                <!-- Pflichtfelder -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Vorname *</label>
+                        <input type="text" id="firstName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nachname *</label>
+                        <input type="text" id="lastName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Telefonnummer *</label>
+                        <input type="tel" id="phoneNumber" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Geburtsdatum *</label>
+                        <input type="date" id="birthDate" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                </div>
+                
+                <!-- Optional Felder -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Benutzername</label>
+                        <input type="text" id="username" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Wird automatisch generiert">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">E-Mail</label>
+                        <input type="email" id="email" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Passwort *</label>
+                    <input type="password" id="password" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Adresse</label>
+                    <textarea id="address" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2"></textarea>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Abteilung</label>
+                        <input type="text" id="department" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Position</label>
+                        <input type="text" id="position" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Profilbild (URL)</label>
+                    <input type="url" id="profileImage" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="https://example.com/bild.jpg">
+                </div>
+                
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" onclick="hideModal('userModal')" class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Abbrechen</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">Erstellen</button>
+                </div>
+            </form>
+        </div>
+         </div>
+
+     <!-- Schicht Modal -->
+     <div id="shiftModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+         <div class="bg-white rounded-lg p-6 w-full max-w-md">
+             <div class="flex justify-between items-center mb-4">
+                 <h2 class="text-xl font-bold">Neue Schicht planen</h2>
+                 <button onclick="hideModal('shiftModal')" class="text-gray-500 hover:text-gray-700">
+                     <i data-lucide="x" class="h-6 w-6"></i>
+                 </button>
+             </div>
+             <form class="space-y-4" onsubmit="createShift(event)">
+                 <div>
+                     <label class="block text-sm font-medium text-gray-700 mb-1">Mitarbeiter *</label>
+                     <select id="shiftEmployee" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                         <option value="">Bitte wählen...</option>
+                     </select>
+                 </div>
+                 <div>
+                     <label class="block text-sm font-medium text-gray-700 mb-1">Wochentag *</label>
+                     <select id="shiftDay" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                         <option value="">Bitte wählen...</option>
+                         <option value="monday">Montag</option>
+                         <option value="tuesday">Dienstag</option>
+                         <option value="wednesday">Mittwoch</option>
+                         <option value="thursday">Donnerstag</option>
+                         <option value="friday">Freitag</option>
+                         <option value="saturday">Samstag</option>
+                         <option value="sunday">Sonntag</option>
+                     </select>
+                 </div>
+                 <div class="grid grid-cols-2 gap-4">
+                     <div>
+                         <label class="block text-sm font-medium text-gray-700 mb-1">Startzeit *</label>
+                         <input type="time" id="shiftStart" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                     </div>
+                     <div>
+                         <label class="block text-sm font-medium text-gray-700 mb-1">Endzeit *</label>
+                         <input type="time" id="shiftEnd" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                     </div>
+                 </div>
+                 <div>
+                     <label class="block text-sm font-medium text-gray-700 mb-1">Notizen</label>
+                     <textarea id="shiftNotes" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2"></textarea>
+                 </div>
+                 <div class="flex space-x-3 pt-4">
+                     <button type="button" onclick="hideModal('shiftModal')" class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Abbrechen</button>
+                     <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Erstellen</button>
+                 </div>
+             </form>
+         </div>
+     </div>
+ 
+     <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Login-Funktionen
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            console.log('=== LOGIN-HANDLER STARTET ===');
+            console.log('Eingegebene Daten:', username, password);
+            
+            // Login-Funktion aufrufen
+            login(username, password);
+        }
+
+        // Logout-Funktion - EINZIGE FUNKTIONIERENDE VERSION
+        function logout() {
+            console.log('=== LOGOUT STARTET ===');
+            
+            // Sicherheitsereignis loggen
+            if (currentUser) {
+                try {
+                    logSecurityEvent('Logout', `Benutzer ${currentUser.username} abgemeldet`, 'SUCCESS');
+                    console.log('Sicherheitsereignis geloggt');
+                } catch (error) {
+                    console.error('Fehler beim Loggen des Logouts:', error);
+                }
+            }
+            
+            // Login-Status zurücksetzen
+            currentUser = null;
+            isLoggedIn = false;
+            console.log('Login-Status zurückgesetzt');
+            
+            // Header zurücksetzen
+            const userInfo = document.getElementById('user-info');
+            const logoutBtn = document.getElementById('logout-btn');
+            const currentUserSpan = document.getElementById('current-user');
+            
+            if (userInfo) {
+                userInfo.classList.add('hidden');
+                console.log('User-Info versteckt');
+            }
+            if (logoutBtn) {
+                logoutBtn.classList.add('hidden');
+                console.log('Logout-Button versteckt');
+            }
+            if (currentUserSpan) {
+                currentUserSpan.textContent = '';
+                console.log('Current-User-Span geleert');
+            }
+            
+            // Hauptinhalt ausblenden
+            const mainContent = document.querySelector('.flex');
+            if (mainContent) {
+                mainContent.classList.add('hidden');
+                console.log('Hauptinhalt versteckt');
+            } else {
+                console.error('Hauptinhalt nicht gefunden!');
+            }
+            
+            // Login-Modal anzeigen
+            const loginModal = document.getElementById('loginModal');
+            if (loginModal) {
+                loginModal.classList.remove('hidden');
+                console.log('Login-Modal angezeigt');
+            } else {
+                console.error('Login-Modal nicht gefunden!');
+            }
+            
+            // Login-Formular zurücksetzen
+            const loginForm = document.getElementById('loginForm');
+            if (loginForm) {
+                loginForm.reset();
+                console.log('Login-Formular zurückgesetzt');
+            }
+            
+            // Alle Benutzer-Daten löschen (für Sicherheit)
+            try {
+                localStorage.removeItem('geldtransfer_currentUser');
+                console.log('LocalStorage currentUser gelöscht');
+            } catch (error) {
+                console.error('Fehler beim Löschen des currentUser:', error);
+            }
+            
+            console.log('🎉 LOGOUT ERFOLGREICH ABGESCHLOSSEN!');
+            console.log('Login-Fenster sollte jetzt sichtbar sein');
+        }
+
+        // Prüfen ob Benutzer angemeldet ist - DEAKTIVIERT (Auto-Login aktiv)
+        function checkAuth() {
+            // NICHTS MEHR MACHEN - ADMIN IST IMMER ANGEMELDET
+            console.log('checkAuth deaktiviert - Admin ist automatisch angemeldet');
+        }
+
+        // Login-Funktion
+        function login(username, password) {
+            console.log('=== LOGIN-VERSUCH STARTET ===');
+            console.log('Eingegebene Daten:', username, password);
+            console.log('Verfügbare Benutzer:', users);
+            
+            // Benutzer in der Datenbank suchen
+            const user = users.find(u => u.username === username && u.password === password);
+            console.log('Gefundener Benutzer:', user);
+            
+            if (user) {
+                console.log('✅ LOGIN ERFOLGREICH!');
+                
+                // Login-Status setzen
+                currentUser = user;
+                isLoggedIn = true;
+                
+                // Login-Modal verstecken
+                const loginModal = document.getElementById('loginModal');
+                if (loginModal) {
+                    loginModal.classList.add('hidden');
+                    console.log('Login-Modal versteckt');
+                } else {
+                    console.error('Login-Modal nicht gefunden!');
+                }
+                
+                // Hauptinhalt anzeigen
+                const mainContent = document.querySelector('.flex');
+                if (mainContent) {
+                    mainContent.classList.remove('hidden');
+                    console.log('Hauptinhalt angezeigt');
+                } else {
+                    console.error('Hauptinhalt nicht gefunden!');
+                }
+                
+                // Header aktualisieren
+                const userInfo = document.getElementById('user-info');
+                const logoutBtn = document.getElementById('logout-btn');
+                const currentUserSpan = document.getElementById('current-user');
+                
+                if (userInfo) userInfo.classList.remove('hidden');
+                if (logoutBtn) logoutBtn.classList.remove('hidden');
+                if (currentUserSpan) currentUserSpan.textContent = `${user.firstName} ${user.lastName}`;
+                
+                console.log('Header aktualisiert');
+                
+                // Alle Tabellen rendern
+                try {
+                    updateDashboardStats();
+                    renderTransfersTable();
+                    renderDropoutsTable();
+                    renderUsersTable();
+                    console.log('Tabellen gerendert');
+                } catch (error) {
+                    console.error('Fehler beim Rendern der Tabellen:', error);
+                }
+                
+                // System-Informationen aktualisieren
+                try {
+                    updateSystemInfo();
+                    console.log('System-Info aktualisiert');
+                } catch (error) {
+                    console.error('Fehler beim Aktualisieren der System-Info:', error);
+                }
+                
+                // Balkendiagramme initialisieren
+                try {
+                    setTimeout(() => updateBars(), 100);
+                    console.log('Balkendiagramme initialisiert');
+                } catch (error) {
+                    console.error('Fehler beim Initialisieren der Balkendiagramme:', error);
+                }
+                
+                // Dashboard laden
+                try {
+                    showPage('dashboard');
+                    console.log('Dashboard geladen');
+                } catch (error) {
+                    console.error('Fehler beim Laden des Dashboards:', error);
+                }
+                
+                // Sicherheitsereignis loggen
+                try {
+                    logSecurityEvent('Login erfolgreich', `Benutzer ${username} angemeldet`, 'SUCCESS');
+                    console.log('Sicherheitsereignis geloggt');
+                } catch (error) {
+                    console.error('Fehler beim Loggen des Sicherheitsereignisses:', error);
+                }
+                
+                // Login-Formular zurücksetzen
+                const loginForm = document.getElementById('loginForm');
+                if (loginForm) {
+                    loginForm.reset();
+                    console.log('Login-Formular zurückgesetzt');
+                }
+                
+                console.log('🎉 LOGIN VOLLSTÄNDIG ABGESCHLOSSEN!');
+                
+            } else {
+                console.log('❌ LOGIN FEHLGESCHLAGEN!');
+                console.log('Benutzer nicht gefunden in der Datenbank');
+                alert('Ungültiger Benutzername oder Passwort!');
+                
+                // Sicherheitsereignis loggen
+                try {
+                    logSecurityEvent('Login fehlgeschlagen', `Fehlgeschlagener Login-Versuch für ${username}`, 'FAILED');
+                } catch (error) {
+                    console.error('Fehler beim Loggen des fehlgeschlagenen Logins:', error);
+                }
+            }
+        }
+
+
+
+        // Datenbank-Simulation
+        let transfers = [
+            { id: 1, customer: 'Max Mustermann', provider: 'Ria', amount: 1019.00, fees: 15.00, status: 'Abgeschlossen', reference: 'RIA001', date: '2024-01-15' },
+            { id: 2, customer: 'Anna Schmidt', provider: 'MoneyGram', amount: 510.00, fees: 8.00, status: 'Abgeschlossen', reference: 'MG001', date: '2024-01-15' }
+        ];
+
+        let dropouts = [
+            { id: 1, customer: 'Peter Müller', provider: 'Western Union', amount: 50.00, fees: 2.00, reason: 'Kunde nicht erschienen', reference: 'WU001', date: '2024-01-15' },
+            { id: 2, customer: 'Lisa Weber', provider: 'Ria', amount: 200.00, fees: 3.00, reason: 'Dokumente unvollständig', reference: 'RIA002', date: '2024-01-15' }
+        ];
+
+        // ADMIN-ACCOUNT MIT ALLEN RECHTEN - IMMER AKTIV
+        let users = [
+            { 
+                id: 1, 
+                username: 'admin', 
+                password: '1234',
+                firstName: 'Admin',
+                lastName: 'Administrator',
+                phoneNumber: '+49 123 456789',
+                birthDate: '1990-01-01',
+                email: 'admin@geldtransfer.de', 
+                role: 'ADMIN', 
+                created: 'Heute',
+                address: 'Adminstraße 1, 12345 Berlin',
+                department: 'IT',
+                position: 'Systemadministrator',
+                profileImage: '',
+                permissions: ['ALL'] // Alle Rechte
+            }
+        ];
+        
+        // ADMIN IMMER SICHERSTELLEN - KEINE AUSNAHME
+        console.log('=== ADMIN-ACCOUNT WIRD ERSTELLT ===');
+        console.log('Admin-Daten:', users[0]);
+        console.log('Admin-Passwort:', users[0].password);
+        console.log('Admin-Rolle:', users[0].role);
+
+                 // Aktueller Benutzer
+         let currentUser = null;
+         let isLoggedIn = false;
+ 
+         let currentProviderFilter = null;
+ 
+         // Neue Datenstrukturen für Schichten und Zeiterfassung
+         let shifts = [];
+         let activeShift = null;
+         let timeTracking = {
+             workStart: null,
+             workEnd: null,
+             breakStart: null,
+             breakEnd: null,
+             dailyWorkTime: 0,
+             dailyBreakTime: 0,
+             weeklyHours: {},
+             overtime: { today: 0, week: 0, month: 0 }
+         };
+         let securityLog = [];
+         let accessLog = [];
+
+        // Datenpersistenz-Funktionen
+                 function saveData() {
+             try {
+                 localStorage.setItem('geldtransfer_transfers', JSON.stringify(transfers));
+                 localStorage.setItem('geldtransfer_dropouts', JSON.stringify(dropouts));
+                 localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                 localStorage.setItem('geldtransfer_shifts', JSON.stringify(shifts));
+                 localStorage.setItem('geldtransfer_timeTracking', JSON.stringify(timeTracking));
+                 localStorage.setItem('geldtransfer_securityLog', JSON.stringify(securityLog));
+                 localStorage.setItem('geldtransfer_accessLog', JSON.stringify(accessLog));
+                 localStorage.setItem('geldtransfer_lastSave', new Date().toISOString());
+                 console.log('Daten erfolgreich gespeichert');
+                 
+                 // System-Informationen aktualisieren
+                 updateSystemInfo();
+             } catch (error) {
+                 console.error('Fehler beim Speichern der Daten:', error);
+             }
+         }
+
+        function updateSystemInfo() {
+            const storedTransfers = document.getElementById('stored-transfers');
+            const storedDropouts = document.getElementById('stored-dropouts');
+            const storedUsers = document.getElementById('stored-users');
+            const lastSave = document.getElementById('last-save');
+            
+            if (storedTransfers) storedTransfers.textContent = transfers.length;
+            if (storedDropouts) storedDropouts.textContent = dropouts.length;
+            if (storedUsers) storedUsers.textContent = users.length;
+            
+            const lastSaveTime = localStorage.getItem('geldtransfer_lastSave');
+            if (lastSave && lastSaveTime) {
+                const date = new Date(lastSaveTime);
+                lastSave.textContent = date.toLocaleString('de-DE');
+            }
+        }
+
+                 function loadData() {
+             try {
+                 const savedTransfers = localStorage.getItem('geldtransfer_transfers');
+                 const savedDropouts = localStorage.getItem('geldtransfer_dropouts');
+                 const savedUsers = localStorage.getItem('geldtransfer_users');
+                 const savedShifts = localStorage.getItem('geldtransfer_shifts');
+                 const savedTimeTracking = localStorage.getItem('geldtransfer_timeTracking');
+                 const savedSecurityLog = localStorage.getItem('geldtransfer_securityLog');
+                 const savedAccessLog = localStorage.getItem('geldtransfer_accessLog');
+ 
+                 if (savedTransfers) {
+                     transfers = JSON.parse(savedTransfers);
+                     console.log('Transfers geladen:', transfers.length);
+                 }
+                 if (savedDropouts) {
+                     dropouts = JSON.parse(savedDropouts);
+                     console.log('Dropouts geladen:', dropouts.length);
+                 }
+                                 if (savedUsers) {
+                    try {
+                        const loadedUsers = JSON.parse(savedUsers);
+                        console.log('Benutzer aus LocalStorage geladen:', loadedUsers.length);
+                        
+                        // PRÜFUNG: Hat der geladene Datensatz einen funktionierenden Admin?
+                        const adminExists = loadedUsers.find(u => u.username === 'admin' && u.password === '1234' && u.role === 'ADMIN');
+                        
+                        if (adminExists) {
+                            // Admin ist da, verwende geladene Daten
+                            users = loadedUsers;
+                            console.log('✅ Admin-Account gefunden, verwende geladene Daten');
+                        } else {
+                            // KEIN FUNKTIONIERENDER ADMIN - NOTFALL-MODUS
+                            console.warn('⚠️ WARNUNG: Kein funktionierender Admin in gespeicherten Daten gefunden!');
+                            console.log('🔄 Verwende Standard-Daten mit Admin-Account');
+                            
+                            // Verwende die Standard-Daten (die bereits einen Admin haben)
+                            // und ÜBERSCHREIBE den localStorage
+                            localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                            console.log('✅ Admin-Account wurde wiederhergestellt');
+                        }
+                    } catch (error) {
+                        console.error('❌ Fehler beim Laden der Benutzer-Daten:', error);
+                        console.log('🔄 Verwende Standard-Daten');
+                        localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                    }
+                } else {
+                    console.log('📝 Keine gespeicherten Benutzer gefunden, verwende Standard-Daten');
+                    // Admin-Account sicherstellen
+                    localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                }
+                
+                // ADMIN-ACCOUNT IMMER SICHERSTELLEN - NACH DEM LADEN
+                console.log('=== ADMIN-ACCOUNT WIRD ÜBERPRÜFT ===');
+                const finalAdminCheck = users.find(u => u.username === 'admin' && u.password === '1234' && u.role === 'ADMIN');
+                if (finalAdminCheck) {
+                    console.log('✅ Admin-Account ist verfügbar:', finalAdminCheck.username, finalAdminCheck.role);
+                    console.log('🔑 Admin-Passwort:', finalAdminCheck.password);
+                } else {
+                    console.error('❌ KRITISCHER FEHLER: Admin-Account ist NICHT verfügbar!');
+                    // Admin-Account erzwingen
+                    users = [{
+                        id: 1,
+                        username: 'admin',
+                        password: '1234',
+                        firstName: 'Admin',
+                        lastName: 'Administrator',
+                        phoneNumber: '+49 123 456789',
+                        birthDate: '1990-01-01',
+                        email: 'admin@geldtransfer.de',
+                        role: 'ADMIN',
+                        created: 'Heute',
+                        address: 'Adminstraße 1, 12345 Berlin',
+                        department: 'IT',
+                        position: 'Systemadministrator',
+                        profileImage: '',
+                        permissions: ['ALL']
+                    }];
+                    localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                    console.log('🚨 Admin-Account wurde ERZWUNGEN!');
+                }
+                 if (savedShifts) {
+                     shifts = JSON.parse(savedShifts);
+                     console.log('Schichten geladen:', shifts.length);
+                 }
+                 if (savedTimeTracking) {
+                     timeTracking = JSON.parse(savedTimeTracking);
+                     console.log('Zeiterfassung geladen');
+                 }
+                 if (savedSecurityLog) {
+                     securityLog = JSON.parse(savedSecurityLog);
+                     console.log('Sicherheitslog geladen:', securityLog.length);
+                 }
+                 if (savedAccessLog) {
+                     accessLog = JSON.parse(savedAccessLog);
+                     console.log('Zugriffslog geladen:', accessLog.length);
+                 }
+             } catch (error) {
+                 console.error('Fehler beim Laden der Daten:', error);
+                 // Fallback zu Standarddaten
+                 console.log('Verwende Standarddaten');
+             }
+         }
+
+        function clearAllData() {
+            if (confirm('Möchten Sie wirklich alle Daten löschen? Dies kann nicht rückgängig gemacht werden!')) {
+                localStorage.removeItem('geldtransfer_transfers');
+                localStorage.removeItem('geldtransfer_dropouts');
+                localStorage.removeItem('geldtransfer_users');
+                transfers = [];
+                dropouts = [];
+                users = [
+                    { 
+                        id: 1, 
+                        username: 'admin', 
+                        password: '1234',
+                        firstName: 'Admin',
+                        lastName: 'Administrator',
+                        phoneNumber: '+49 123 456789',
+                        birthDate: '1990-01-01',
+                        email: 'admin@geldtransfer.de', 
+                        role: 'ADMIN', 
+                        created: 'Heute',
+                        address: 'Adminstraße 1, 12345 Berlin',
+                        department: 'IT',
+                        position: 'Systemadministrator',
+                        profileImage: ''
+                    }
+                ];
+                updateDashboardStats();
+                renderTransfersTable();
+                renderDropoutsTable();
+                renderUsersTable();
+                alert('Alle Daten wurden gelöscht. Die Anwendung wurde auf den Standardzustand zurückgesetzt.');
+            }
+        }
+
+        // Datenexport
+        function exportData() {
+            try {
+                const exportData = {
+                    transfers: transfers,
+                    dropouts: dropouts,
+                    users: users,
+                    exportDate: new Date().toISOString(),
+                    version: '1.0.0'
+                };
+                
+                const dataStr = JSON.stringify(exportData, null, 2);
+                const dataBlob = new Blob([dataStr], {type: 'application/json'});
+                
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(dataBlob);
+                link.download = `geldtransfer_backup_${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                
+                console.log('Daten erfolgreich exportiert');
+            } catch (error) {
+                console.error('Fehler beim Exportieren:', error);
+                alert('Fehler beim Exportieren der Daten!');
+            }
+        }
+
+        // PDF-Export
+
+
+        // Datenimport
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const importedData = JSON.parse(e.target.result);
+                        
+                        if (importedData.transfers && importedData.dropouts && importedData.users) {
+                            if (confirm('Möchten Sie die aktuellen Daten mit den importierten Daten überschreiben?')) {
+                                transfers = importedData.transfers;
+                                dropouts = importedData.dropouts;
+                                users = importedData.users;
+                                
+                                saveData();
+                                updateDashboardStats();
+                                renderTransfersTable();
+                                renderDropoutsTable();
+                                renderUsersTable();
+                                
+                                alert('Daten erfolgreich importiert!');
+                                console.log('Importierte Daten:', importedData);
+                            }
+                        } else {
+                            alert('Ungültige Datei! Die Datei muss Transfers, Dropouts und Benutzer enthalten.');
+                        }
+                    } catch (error) {
+                        console.error('Fehler beim Importieren:', error);
+                        alert('Fehler beim Lesen der Datei!');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+                 // Navigation
+         function showPage(pageId) {
+             // Hide all pages
+             document.querySelectorAll('.page-content').forEach(page => {
+                 page.classList.add('hidden');
+             });
+             
+             // Show selected page
+             document.getElementById(pageId).classList.remove('hidden');
+             
+             // Update sidebar active state
+             document.querySelectorAll('aside button').forEach(btn => {
+                 btn.classList.remove('bg-gray-900', 'text-white');
+                 btn.classList.add('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
+             });
+             
+             // Set active button
+             event.target.closest('button').classList.remove('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
+             event.target.closest('button').classList.add('bg-gray-900', 'text-white');
+             
+             // Filter zurücksetzen wenn zu Transfers navigiert wird
+             if (pageId === 'transfers') {
+                 currentProviderFilter = null;
+                 renderTransfersTable();
+                 updateFilterDisplay();
+             }
+             
+             // Neue Seiten-spezifische Aktionen
+             if (pageId === 'shifts') {
+                 updateCurrentShiftDisplay();
+                 updateShiftSchedule();
+                 renderShiftsTable();
+                 populateShiftEmployeeSelect();
+             } else if (pageId === 'timeTracking') {
+                 updateTimeDisplay();
+                 startTimeTracking();
+             } else if (pageId === 'security') {
+                 updateSecurityDisplay();
+             }
+             
+             // Zugriffsprotokoll loggen
+             logAccessEvent(pageId, `Seite aufgerufen`);
+         }
+         
+         // Mitarbeiter-Liste für Schicht-Modal füllen
+         function populateShiftEmployeeSelect() {
+             const select = document.getElementById('shiftEmployee');
+             if (!select) return;
+             
+             // Alle Mitarbeiter außer dem aktuellen Admin hinzufügen
+             const employees = users.filter(user => user.role === 'MITARBEITER');
+             
+             select.innerHTML = '<option value="">Bitte wählen...</option>' + 
+                 employees.map(user => `<option value="${user.username}">${user.firstName} ${user.lastName}</option>`).join('');
+         }
+         
+         // Zeiterfassung starten
+         function startTimeTracking() {
+             // Aktuelle Zeit alle Sekunde aktualisieren
+             setInterval(() => {
+                 updateTimeDisplay();
+             }, 1000);
+         }
+
+        // Modal functions
+                 function showModal(modalId) {
+             document.getElementById(modalId).classList.remove('hidden');
+             
+             // Modal zurücksetzen wenn es das User-Modal ist
+             if (modalId === 'userModal') {
+                 resetUserModal();
+             }
+             
+             // Setze Gesamtbeträge zurück für Transfer-Modal
+             if (modalId === 'transferModal') {
+                 document.getElementById('transactionTotal').value = '0.00';
+                 
+                 // Automatische Referenznummer generieren
+                 const referenceNumber = 'TXN' + Date.now();
+                 document.getElementById('referenceNumber').value = referenceNumber;
+             }
+             
+             // Automatische Drop-Out Nummer generieren
+             if (modalId === 'dropoutModal') {
+                 const dropoutNumber = 'DROP' + Date.now();
+                 document.getElementById('dropoutNumber').value = dropoutNumber;
+             }
+             
+             // Automatische Abhebungsnummer generieren
+             if (modalId === 'cashWithdrawalModal') {
+                 const withdrawalNumber = 'CASH' + Date.now();
+                 document.getElementById('withdrawalNumber').value = withdrawalNumber;
+             }
+             
+             // Automatische Abholungsnummer generieren
+             if (modalId === 'moneyPickupModal') {
+                 const pickupNumber = 'PICKUP' + Date.now();
+                 document.getElementById('pickupNumber').value = pickupNumber;
+             }
+         }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // User-Modal zurücksetzen
+        function resetUserModal() {
+            // Titel zurücksetzen
+            document.querySelector('#userModal h2').textContent = 'Neuer Mitarbeiter';
+            
+            // Formular zurücksetzen
+            document.getElementById('userModal').querySelector('form').reset();
+            
+            // Button zurücksetzen
+            const submitBtn = document.querySelector('#userModal button[type="submit"]');
+            submitBtn.textContent = 'Erstellen';
+            submitBtn.onclick = createUser;
+        }
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+        });
+
+        // Berechnungsfunktionen für Gesamtbeträge
+        function calculateTransactionTotal() {
+            const amount = parseFloat(document.getElementById('transactionAmount').value) || 0;
+            const fees = parseFloat(document.getElementById('transactionFees').value) || 0;
+            const total = amount + fees;
+            document.getElementById('transactionTotal').value = total.toFixed(2);
+        }
+
+        // Alias für Kompatibilität
+        function calculateTransferTotal() {
+            calculateTransactionTotal();
+        }
+
+
+
+        // Dashboard-Statistiken berechnen
+        function updateDashboardStats() {
+            // Western Union
+            const wuTransfers = transfers.filter(t => t.provider === 'Western Union' && t.status === 'Abgeschlossen');
+            const wuSendAmount = wuTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
+            const wuPickupAmount = wuTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
+            const wuAmount = wuSendAmount - wuPickupAmount; // Verschicken - Abholen
+            const wuFees = wuTransfers.reduce((sum, t) => sum + t.fees, 0);
+            const wuDropouts = dropouts.filter(d => d.provider === 'Western Union');
+            const wuDropoutAmount = wuDropouts.reduce((sum, d) => sum + d.amount, 0);
+            
+            // Ria
+            const riaTransfers = transfers.filter(t => t.provider === 'Ria' && t.status === 'Abgeschlossen');
+            const riaSendAmount = riaTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
+            const riaPickupAmount = riaTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
+            const riaAmount = riaSendAmount - riaPickupAmount; // Verschicken - Abholen
+            const riaFees = riaTransfers.reduce((sum, t) => sum + t.fees, 0);
+            const riaDropouts = dropouts.filter(d => d.provider === 'Ria');
+            const riaDropoutAmount = riaDropouts.reduce((sum, d) => sum + d.amount, 0);
+            
+            // MoneyGram
+            const mgTransfers = transfers.filter(t => t.provider === 'MoneyGram' && t.status === 'Abgeschlossen');
+            const mgSendAmount = mgTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
+            const mgPickupAmount = mgTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
+            const mgAmount = mgSendAmount - mgPickupAmount; // Verschicken - Abholen
+            const mgFees = mgTransfers.reduce((sum, t) => sum + t.fees, 0);
+            const mgDropouts = dropouts.filter(d => d.provider === 'MoneyGram');
+            const mgDropoutAmount = mgDropouts.reduce((sum, d) => sum + d.amount, 0);
+            
+            // Netto-Beträge (Transfers - Drop-Outs)
+            const wuNetto = wuAmount - wuDropoutAmount;
+            const riaNetto = riaAmount - riaDropoutAmount;
+            const mgNetto = mgAmount - mgDropoutAmount;
+            
+            // Gesamt
+            const totalAmount = wuNetto + riaNetto + mgNetto;
+            const totalFees = wuFees + riaFees + mgFees;
+            
+            // Drop-Outs Gesamt (ohne Gebühren)
+            const dropoutAmount = dropouts.reduce((sum, d) => sum + d.amount, 0);
+            
+            // Dashboard aktualisieren
+            document.getElementById('wu-amount').textContent = wuNetto.toFixed(2) + ' €';
+            document.getElementById('wu-fees').textContent = '+ ' + wuFees.toFixed(2) + ' € Gebühren';
+            
+            document.getElementById('ria-amount').textContent = riaNetto.toFixed(2) + ' €';
+            document.getElementById('ria-fees').textContent = '+ ' + riaFees.toFixed(2) + ' € Gebühren';
+            
+            document.getElementById('mg-amount').textContent = mgNetto.toFixed(2) + ' €';
+            document.getElementById('mg-fees').textContent = '+ ' + mgFees.toFixed(2) + ' € Gebühren';
+            
+            document.getElementById('total-amount').textContent = (totalAmount + totalFees).toFixed(2) + ' €';
+            document.getElementById('total-fees').textContent = 'inkl. ' + totalFees.toFixed(2) + ' € Gebühren';
+            
+            document.getElementById('dropout-amount').textContent = dropoutAmount.toFixed(2) + ' €';
+            document.getElementById('dropout-fees').textContent = 'ohne Gebühren';
+            
+            // Status-Übersicht aktualisieren
+            updateStatusOverview();
+            
+            // Balkendiagramme aktualisieren
+            updateBars();
+        }
+
+                // Top-Kunden aktualisieren
+        function updateTopCustomers() {
+            const customerStats = {};
+            
+            // Alle Transfers nach Kunde gruppieren
+            transfers.forEach(transfer => {
+                if (transfer.status === 'Abgeschlossen') {
+                    if (!customerStats[transfer.customer]) {
+                        customerStats[transfer.customer] = 0;
+                    }
+                    customerStats[transfer.customer] += transfer.amount;
+                }
+            });
+            
+            // Top 5 Kunden nach Betrag sortieren
+            const topCustomers = Object.entries(customerStats)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5);
+            
+            const container = document.getElementById('top-customers');
+            if (!container) return;
+            
+            if (topCustomers.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">Keine Transfers vorhanden</p>';
+                return;
+            }
+            
+            container.innerHTML = topCustomers.map(([customer, amount], index) => `
+                <div class="flex justify-between items-center p-3 ${index === 0 ? 'bg-yellow-50 border-l-4 border-yellow-400' : 'bg-gray-50'} rounded">
+                    <div class="flex items-center">
+                        <span class="text-sm font-medium text-gray-900">${index + 1}.</span>
+                        <span class="ml-2 text-sm font-medium text-gray-900">${customer}</span>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-sm font-bold text-gray-900">${amount.toFixed(2)} €</div>
+                        <div class="text-xs text-gray-500">${index === 0 ? '🏆 Top-Kunde' : ''}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Status-Übersicht aktualisieren
+        function updateStatusOverview() {
+            const completed = transfers.filter(t => t.status === 'Abgeschlossen').length;
+            const pending = transfers.filter(t => t.status === 'Ausstehend').length;
+            const cancelled = transfers.filter(t => t.status === 'Storniert').length;
+            
+            const completedEl = document.getElementById('status-completed');
+            const pendingEl = document.getElementById('status-pending');
+            const cancelledEl = document.getElementById('status-cancelled');
+            
+            if (completedEl) completedEl.textContent = completed;
+            if (pendingEl) pendingEl.textContent = pending;
+            if (cancelledEl) cancelledEl.textContent = cancelled;
+        }
+
+                         // System-Informationen aktualisieren
+        function updateSystemInfo() {
+            // Aktuelle Zeit
+            const now = new Date();
+            const timeElement = document.getElementById('current-time');
+            if (timeElement) {
+                timeElement.textContent = now.toLocaleTimeString('de-DE');
+            }
+            
+            // System-Status
+            const statusElement = document.getElementById('system-status');
+            if (statusElement) {
+                statusElement.textContent = 'Online';
+                statusElement.className = 'text-green-600';
+            }
+        }
+
+        // Balkendiagramme aktualisieren
+        function updateBars() {
+             // Anbieter-Vergleich (nur Verschicken, Abholen wird abgezogen)
+             const wuTransfers = transfers.filter(t => t.provider === 'Western Union' && t.status === 'Abgeschlossen');
+             const riaTransfers = transfers.filter(t => t.provider === 'Ria' && t.status === 'Abgeschlossen');
+             const mgTransfers = transfers.filter(t => t.provider === 'MoneyGram' && t.status === 'Abgeschlossen');
+             
+             const wuSendAmount = wuTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
+             const wuPickupAmount = wuTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
+             const wuAmount = wuSendAmount - wuPickupAmount;
+             
+             const riaSendAmount = riaTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
+             const riaPickupAmount = riaTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
+             const riaAmount = riaSendAmount - riaPickupAmount;
+             
+             const mgSendAmount = mgTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
+             const mgPickupAmount = mgTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
+             const mgAmount = mgSendAmount - mgPickupAmount;
+             
+             const maxAmount = Math.max(wuAmount, riaAmount, mgAmount, 1);
+             
+             // Western Union Bar
+             const wuBar = document.getElementById('wu-bar');
+             const wuValue = document.getElementById('wu-value');
+             if (wuBar && wuValue) {
+                 wuBar.style.width = `${(wuAmount / maxAmount) * 100}%`;
+                 wuValue.textContent = `${wuAmount.toFixed(2)} €`;
+             }
+             
+             // Ria Bar
+             const riaBar = document.getElementById('ria-bar');
+             const riaValue = document.getElementById('ria-value');
+             if (riaBar && riaValue) {
+                 riaBar.style.width = `${(riaAmount / maxAmount) * 100}%`;
+                 riaValue.textContent = `${riaAmount.toFixed(2)} €`;
+             }
+             
+             // MoneyGram Bar
+             const mgBar = document.getElementById('mg-bar');
+             const mgValue = document.getElementById('mg-value');
+             if (mgBar && mgValue) {
+                 mgBar.style.width = `${(mgAmount / maxAmount) * 100}%`;
+                 mgValue.textContent = `${mgAmount.toFixed(2)} €`;
+             }
+             
+             // Monatliche Entwicklung (nur Verschicken)
+             const monthlyData = {};
+             transfers.forEach(transfer => {
+                 if (transfer.status === 'Abgeschlossen' && transfer.transactionDirection === 'send') {
+                     const month = new Date(transfer.date).getMonth();
+                     monthlyData[month] = (monthlyData[month] || 0) + transfer.amount;
+                 }
+             });
+             
+             const maxMonthly = Math.max(...Object.values(monthlyData), 1);
+             
+             // Januar
+             const janBar = document.getElementById('jan-bar');
+             const janValue = document.getElementById('jan-value');
+             if (janBar && janValue) {
+                 const janAmount = monthlyData[0] || 0;
+                 janBar.style.width = `${(janAmount / maxMonthly) * 100}%`;
+                 janValue.textContent = `${janAmount.toFixed(2)} €`;
+             }
+             
+             // Februar
+             const febBar = document.getElementById('feb-bar');
+             const febValue = document.getElementById('feb-value');
+             if (febBar && febValue) {
+                 const febAmount = monthlyData[1] || 0;
+                 febBar.style.width = `${(febAmount / maxMonthly) * 100}%`;
+                 febValue.textContent = `${febAmount.toFixed(2)} €`;
+             }
+             
+             // März
+             const marBar = document.getElementById('mar-bar');
+             const marValue = document.getElementById('mar-value');
+             if (marBar && marValue) {
+                 const marAmount = monthlyData[2] || 0;
+                 marBar.style.width = `${(marAmount / maxMonthly) * 100}%`;
+                 marValue.textContent = `${marAmount.toFixed(2)} €`;
+             }
+         }
+
+
+
+                 // Transfers-Tabelle rendern
+         function renderTransfersTable() {
+             const tbody = document.getElementById('transfersTableBody');
+             if (!tbody) return;
+             
+             let filteredTransfers = transfers;
+             if (currentProviderFilter) {
+                 filteredTransfers = transfers.filter(t => t.provider === currentProviderFilter);
+             }
+             
+             tbody.innerHTML = filteredTransfers.map(transfer => {
+                 // Farbe basierend auf Transaktionsart
+                 const isPickup = transfer.transactionDirection === 'pickup';
+                 const rowClass = isPickup ? 'bg-red-50' : '';
+                 const amountClass = isPickup ? 'text-red-600' : 'text-gray-900';
+                 
+                 return `
+                     <tr class="${rowClass}">
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="text-sm font-medium text-gray-900">${transfer.transactionNumber || 'TXN' + transfer.id}</div>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="text-sm text-gray-900">${transfer.provider}</div>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="text-sm ${amountClass}">${transfer.amount.toFixed(2)} €</div>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="text-sm text-gray-900">${transfer.fees.toFixed(2)} €</div>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="text-sm font-bold ${amountClass}">${(transfer.amount + transfer.fees).toFixed(2)} €</div>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${isPickup ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}">
+                                 ${isPickup ? 'Abholen' : 'Verschicken'}
+                             </span>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${transfer.status === 'Abgeschlossen' ? 'bg-green-100 text-green-800' : transfer.status === 'Storniert' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}">${transfer.status}</span>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="text-sm text-gray-900">${transfer.employee || 'Unbekannt'}</div>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="text-sm text-gray-900">${transfer.timestamp ? new Date(transfer.timestamp).toLocaleString() : transfer.date}</div>
+                         </td>
+                         <td class="px-6 py-4 whitespace-nowrap">
+                             <div class="flex space-x-2">
+                                 ${currentUser && currentUser.role === 'ADMIN' ? `
+                                     <button onclick="editTransfer(${transfer.id})" class="text-blue-600 hover:text-blue-900">
+                                         <i data-lucide="edit" class="h-4 w-4"></i>
+                                     </button>
+                                     <button onclick="cancelTransfer(${transfer.id})" class="text-yellow-600 hover:text-yellow-900">
+                                         <i data-lucide="x-circle" class="h-4 w-4"></i>
+                                     </button>
+                                     <button onclick="deleteTransfer(${transfer.id})" class="text-red-600 hover:text-red-900">
+                                         <i data-lucide="trash-2" class="h-4 w-4"></i>
+                                     </button>
+                                 ` : `
+                                     <button onclick="cancelTransfer(${transfer.id})" class="text-yellow-600 hover:text-yellow-900">
+                                         <i data-lucide="x-circle" class="h-4 w-4"></i>
+                                     </button>
+                                 `}
+                             </div>
+                         </td>
+                     </tr>
+                 `;
+             }).join('');
+             
+             // Icons neu initialisieren
+             lucide.createIcons();
+         }
+
+                 // Dropouts-Tabelle rendern (jetzt für Kassenabhebungen)
+         function renderDropoutsTable() {
+             const tbody = document.getElementById('dropoutsTableBody');
+             if (!tbody) return;
+             
+             tbody.innerHTML = dropouts.map(dropout => `
+                 <tr class="${dropout.status === 'Kassenabhebung' ? 'bg-orange-50' : ''}">
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm font-medium text-gray-900">${dropout.dropoutNumber || dropout.withdrawalNumber || dropout.transactionNumber || 'TXN' + dropout.id}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${dropout.provider}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${dropout.amount.toFixed(2)} €</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">-</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm font-bold text-red-600">${dropout.amount.toFixed(2)} €</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${dropout.reason || '-'}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${dropout.employee || 'Unbekannt'}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${dropout.timestamp ? new Date(dropout.timestamp).toLocaleString() : dropout.date}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="flex space-x-2">
+                             ${currentUser && currentUser.role === 'ADMIN' ? `
+                                 <button onclick="deleteDropout(${dropout.id})" class="text-red-600 hover:text-red-900">
+                                     <i data-lucide="trash-2" class="h-4 w-4"></i>
+                                 </button>
+                             ` : ''}
+                         </div>
+                     </td>
+                 </tr>
+             `).join('');
+             
+             // Icons neu initialisieren
+             lucide.createIcons();
+         }
+
+        // Benutzer-Tabelle rendern
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            ${user.profileImage ? 
+                                `<img class="h-10 w-10 rounded-full mr-3" src="${user.profileImage}" alt="Profilbild">` : 
+                                `<div class="h-10 w-10 rounded-full bg-gray-300 mr-3 flex items-center justify-center">
+                                    <span class="text-gray-600 font-medium">${user.firstName.charAt(0)}${user.lastName.charAt(0)}</span>
+                                </div>`
+                            }
+                            <div>
+                                <div class="text-sm font-medium text-gray-900">${user.firstName} ${user.lastName}</div>
+                                <div class="text-sm text-gray-500">@${user.username}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${user.phoneNumber}</div>
+                        ${user.email ? `<div class="text-sm text-gray-500">${user.email}</div>` : ''}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${user.position || '-'}</div>
+                        <div class="text-sm text-gray-500">${user.department || '-'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${user.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">${user.role}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${user.created}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex space-x-2">
+                            <button onclick="viewUser(${user.id})" class="text-blue-600 hover:text-blue-900">
+                                <i data-lucide="eye" class="h-4 w-4"></i>
+                            </button>
+                            ${currentUser && currentUser.role === 'ADMIN' ? `
+                                <button onclick="editUser(${user.id})" class="text-green-600 hover:text-green-900">
+                                    <i data-lucide="edit" class="h-4 w-4"></i>
+                                </button>
+                                <button onclick="deleteUser(${user.id})" class="text-red-600 hover:text-red-900">
+                                    <i data-lucide="trash-2" class="h-4 w-4"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            
+            // Icons neu initialisieren
+            lucide.createIcons();
+        }
+
+        // Anbieter-spezifische Transfers anzeigen
+        function showProviderTransfers(provider) {
+            showPage('transfers');
+            
+            // Filter für den Anbieter setzen
+            currentProviderFilter = provider;
+            renderTransfersTable();
+            updateFilterDisplay();
+            
+            // Sidebar-Button aktivieren
+            document.querySelectorAll('aside button').forEach(btn => {
+                btn.classList.remove('bg-gray-900', 'text-white');
+                btn.classList.add('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
+            });
+            
+            // Transfers-Button aktivieren
+            document.querySelector('button[onclick="showPage(\'transfers\')"]').classList.remove('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
+            document.querySelector('button[onclick="showPage(\'transfers\')"]').classList.add('bg-gray-900', 'text-white');
+        }
+
+        // Filter-Anzeige aktualisieren
+        function updateFilterDisplay() {
+            const filterInfo = document.getElementById('filter-info');
+            const clearFilterBtn = document.getElementById('clear-filter-btn');
+            
+            if (currentProviderFilter) {
+                filterInfo.textContent = `Gefiltert nach: ${currentProviderFilter}`;
+                clearFilterBtn.classList.remove('hidden');
+            } else {
+                filterInfo.textContent = '';
+                clearFilterBtn.classList.add('hidden');
+            }
+        }
+
+        // Filter zurücksetzen
+        function clearFilter() {
+            currentProviderFilter = null;
+            renderTransfersTable();
+            updateFilterDisplay();
+        }
+
+        // Transfer-Aktionen
+        function editTransfer(id) {
+            const transfer = transfers.find(t => t.id === id);
+            if (!transfer) return;
+            
+            // Modal mit Transfer-Daten füllen
+            document.getElementById('transactionAmount').value = transfer.amount;
+            document.getElementById('transactionFees').value = transfer.fees;
+            calculateTransactionTotal();
+            
+            // Andere Felder füllen
+            document.getElementById('transactionProvider').value = transfer.provider;
+            document.getElementById('transactionDirection').value = transfer.transactionDirection || 'send';
+            document.getElementById('referenceNumber').value = transfer.transactionNumber;
+            
+            // Modal öffnen
+            showModal('transferModal');
+        }
+
+                 function cancelTransfer(id) {
+             const transfer = transfers.find(t => t.id === id);
+             if (!transfer) return;
+             
+             // Nur Admins können ohne Grund stornieren
+             if (currentUser && currentUser.role === 'ADMIN') {
+                 if (confirm('Möchten Sie diesen Transfer wirklich stornieren?')) {
+                     transfer.status = 'Storniert';
+                     transfer.cancellationReason = 'Admin-Stornierung';
+                     transfer.cancelledBy = currentUser.username;
+                     transfer.cancelledAt = new Date().toISOString();
+                     
+                     renderTransfersTable();
+                     updateDashboardStats();
+                     saveData();
+                     
+                     logSecurityEvent('Transfer storniert', `Transfer ${transfer.transactionNumber} storniert`, 'SUCCESS');
+                 }
+             } else {
+                 // Mitarbeiter müssen Grund angeben
+                 const reason = prompt('Bitte geben Sie einen Grund für die Stornierung an:');
+                 if (reason && reason.trim()) {
+                     transfer.status = 'Storniert';
+                     transfer.cancellationReason = reason.trim();
+                     transfer.cancelledBy = currentUser.username;
+                     transfer.cancelledAt = new Date().toISOString();
+                     
+                     renderTransfersTable();
+                     updateDashboardStats();
+                     saveData();
+                     
+                     logSecurityEvent('Transfer storniert', `Transfer ${transfer.transactionNumber} storniert: ${reason}`, 'SUCCESS');
+                 } else {
+                     alert('Stornierung abgebrochen - kein Grund angegeben.');
+                 }
+             }
+         }
+
+                 function deleteTransfer(id) {
+             // Nur Admins können Transfers löschen
+             if (!currentUser || currentUser.role !== 'ADMIN') {
+                 alert('Nur Administratoren können Transfers löschen!');
+                 return;
+             }
+             
+             if (confirm('Möchten Sie diesen Transfer wirklich löschen?')) {
+                 const transfer = transfers.find(t => t.id === id);
+                 if (transfer) {
+                     logSecurityEvent('Transfer gelöscht', `Transfer ${transfer.transactionNumber} gelöscht`, 'SUCCESS');
+                 }
+                 
+                 transfers = transfers.filter(t => t.id !== id);
+                 renderTransfersTable();
+                 updateDashboardStats();
+                 saveData();
+             }
+         }
+
+                 function deleteDropout(id) {
+             // Nur Admins können Dropouts löschen
+             if (!currentUser || currentUser.role !== 'ADMIN') {
+                 alert('Nur Administratoren können Drop-Outs löschen!');
+                 return;
+             }
+             
+             if (confirm('Möchten Sie diesen Drop-Out wirklich löschen?')) {
+                 const dropout = dropouts.find(d => d.id === id);
+                 if (dropout) {
+                     logSecurityEvent('Dropout gelöscht', `Dropout ${dropout.transactionNumber} gelöscht`, 'SUCCESS');
+                 }
+                 
+                 dropouts = dropouts.filter(d => d.id !== id);
+                 renderDropoutsTable();
+                 updateDashboardStats();
+                 saveData();
+             }
+         }
+
+                 // Neue einheitliche Transaktions-Funktion
+         function createTransaction(event) {
+             event.preventDefault();
+             
+             const provider = document.getElementById('transactionProvider').value;
+             const amount = parseFloat(document.getElementById('transactionAmount').value);
+             const fees = parseFloat(document.getElementById('transactionFees').value);
+             const transactionDirection = document.getElementById('transactionDirection').value;
+             
+             // Pflichtfelder prüfen
+             if (!provider || !amount || !transactionDirection) {
+                 alert('Bitte füllen Sie alle Pflichtfelder aus (Anbieter, Betrag, Transaktionsart).');
+                 return;
+             }
+             
+             // Automatische Transaktionsnummer generieren
+             const transactionNumber = 'TXN' + Date.now();
+             
+             // Aktuelle Zeit und Mitarbeiter
+             const now = new Date();
+             const employee = currentUser ? currentUser.username : 'Unbekannt';
+             
+             const newTransaction = {
+                 id: Date.now(),
+                 transactionNumber,
+                 provider,
+                 amount,
+                 fees: fees || 0,
+                 transactionDirection,
+                 employee,
+                 timestamp: now.toISOString(),
+                 date: now.toISOString().split('T')[0],
+                 status: 'Abgeschlossen'
+             };
+             
+             // Transaktion zur Liste hinzufügen
+             transfers.push(newTransaction);
+             renderTransfersTable();
+             
+             // Dashboard aktualisieren
+             updateDashboardStats();
+             hideModal('transferModal');
+             
+             // Daten speichern
+             saveData();
+             
+             // Formular zurücksetzen
+             event.target.reset();
+             document.getElementById('transactionTotal').value = '0.00';
+             
+             // Sicherheitsereignis loggen
+             logSecurityEvent('Transaktion erstellt', `Neue Transaktion (${transactionDirection}) für ${provider}`, 'SUCCESS');
+         }
+
+         // Drop-Out erstellen
+         function createDropout(event) {
+             event.preventDefault();
+             
+             const provider = document.getElementById('dropoutProvider').value;
+             const amount = parseFloat(document.getElementById('dropoutAmount').value);
+             const reason = document.getElementById('dropoutReason').value;
+             
+             // Pflichtfelder prüfen
+             if (!provider || !amount || !reason) {
+                 alert('Bitte füllen Sie alle Pflichtfelder aus (Anbieter, Gesamtsumme, Grund).');
+                 return;
+             }
+             
+             // Automatische Drop-Out Nummer generieren
+             const dropoutNumber = 'DROP' + Date.now();
+             
+             // Aktuelle Zeit und Mitarbeiter
+             const now = new Date();
+             const employee = currentUser ? currentUser.username : 'Unbekannt';
+             
+             const newDropout = {
+                 id: Date.now(),
+                 dropoutNumber,
+                 provider,
+                 amount,
+                 reason,
+                 employee,
+                 timestamp: now.toISOString(),
+                 date: now.toISOString().split('T')[0],
+                 status: 'Drop-Out'
+             };
+             
+             // Drop-Out zur Dropouts-Liste hinzufügen
+             dropouts.push(newDropout);
+             renderDropoutsTable();
+             
+             // Dashboard aktualisieren
+             updateDashboardStats();
+             hideModal('dropoutModal');
+             
+             // Daten speichern
+             saveData();
+             
+             // Formular zurücksetzen
+             event.target.reset();
+             
+             // Sicherheitsereignis loggen
+             logSecurityEvent('Drop-Out erstellt', `Drop-Out ${amount}€ für ${provider}: ${reason}`, 'SUCCESS');
+         }
+
+         // Kassenabhebung erstellen
+         function createCashWithdrawal(event) {
+             event.preventDefault();
+             
+             const provider = document.getElementById('withdrawalProvider').value;
+             const amount = parseFloat(document.getElementById('withdrawalAmount').value);
+             const reason = document.getElementById('withdrawalReason').value || 'Kein Grund angegeben';
+             
+             // Pflichtfelder prüfen
+             if (!provider || !amount) {
+                 alert('Bitte füllen Sie alle Pflichtfelder aus (Anbieter, Abhebungsbetrag).');
+                 return;
+             }
+             
+             // Automatische Abhebungsnummer generieren
+             const withdrawalNumber = 'CASH' + Date.now();
+             
+             // Aktuelle Zeit und Mitarbeiter
+             const now = new Date();
+             const employee = currentUser ? currentUser.username : 'Unbekannt';
+             
+             const newWithdrawal = {
+                 id: Date.now(),
+                 withdrawalNumber,
+                 provider,
+                 amount,
+                 reason,
+                 employee,
+                 timestamp: now.toISOString(),
+                 date: now.toISOString().split('T')[0],
+                 status: 'Kassenabhebung'
+             };
+             
+             // Kassenabhebung zur Dropouts-Liste hinzufügen
+             dropouts.push(newWithdrawal);
+             renderDropoutsTable();
+             
+             // Dashboard aktualisieren
+             updateDashboardStats();
+             hideModal('cashWithdrawalModal');
+             
+             // Daten speichern
+             saveData();
+             
+             // Formular zurücksetzen
+             event.target.reset();
+             
+             // Sicherheitsereignis loggen
+             logSecurityEvent('Kassenabhebung erstellt', `Kassenabhebung ${amount}€ für ${provider}`, 'SUCCESS');
+         }
+
+         // Geld abholen (für Provider)
+         function showMoneyPickupModal(provider) {
+             // Provider und aktuellen Kontostand setzen
+             document.getElementById('pickupProvider').value = provider;
+             
+             // Aktuellen Kontostand berechnen
+             const providerTransfers = transfers.filter(t => t.provider === provider && t.status === 'Abgeschlossen');
+             const sendAmount = providerTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
+             const pickupAmount = providerTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
+             const currentBalance = sendAmount - pickupAmount;
+             
+             document.getElementById('currentBalance').value = `${currentBalance.toFixed(2)} €`;
+             
+             // Modal öffnen
+             showModal('moneyPickupModal');
+         }
+
+         // Geld abholen Transaktion erstellen
+         function createMoneyPickup(event) {
+             event.preventDefault();
+             
+             const provider = document.getElementById('pickupProvider').value;
+             const amount = parseFloat(document.getElementById('pickupAmount').value);
+             const reason = document.getElementById('pickupReason').value;
+             
+             // Pflichtfelder prüfen
+             if (!provider || !amount || !reason) {
+                 alert('Bitte füllen Sie alle Pflichtfelder aus (Abholungsbetrag, Grund).');
+                 return;
+             }
+             
+             // Automatische Abholungsnummer generieren
+             const pickupNumber = 'PICKUP' + Date.now();
+             
+             // Aktuelle Zeit und Mitarbeiter
+             const now = new Date();
+             const employee = currentUser ? currentUser.username : 'Unbekannt';
+             
+             const newPickup = {
+                 id: Date.now(),
+                 pickupNumber,
+                 provider,
+                 amount,
+                 fees: 0, // Keine Gebühren beim Geld abholen
+                 reason,
+                 employee,
+                 timestamp: now.toISOString(),
+                 date: now.toISOString().split('T')[0],
+                 status: 'Geld abgeholt',
+                 transactionDirection: 'pickup'
+             };
+             
+             // Als normale Transaktion hinzufügen (wird von der Gesamtsumme abgezogen)
+             transfers.push(newPickup);
+             renderTransfersTable();
+             
+             // Dashboard aktualisieren
+             updateDashboardStats();
+             hideModal('moneyPickupModal');
+             
+             // Daten speichern
+             saveData();
+             
+             // Formular zurücksetzen
+             event.target.reset();
+             
+             // Sicherheitsereignis loggen
+             logSecurityEvent('Geld abgeholt', `${provider} hat ${amount}€ abgeholt: ${reason}`, 'SUCCESS');
+         }
+
+        // Mitarbeiter erstellen (nur für Admins)
+        function createUser(event) {
+            event.preventDefault();
+            
+            // Prüfen ob der aktuelle Benutzer ein Admin ist
+            if (!currentUser || currentUser.role !== 'ADMIN') {
+                alert('Nur Administratoren können neue Mitarbeiter erstellen!');
+                return;
+            }
+            
+            // Pflichtfelder abrufen
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const phoneNumber = document.getElementById('phoneNumber').value;
+            const birthDate = document.getElementById('birthDate').value;
+            
+            // Optional Felder
+            const email = document.getElementById('email').value;
+            const address = document.getElementById('address').value;
+            const department = document.getElementById('department').value;
+            const position = document.getElementById('position').value;
+            const profileImage = document.getElementById('profileImage').value;
+            
+            // Passwort und Benutzername abrufen
+            const password = document.getElementById('password').value;
+            const username = document.getElementById('username').value || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`;
+            
+            // Neuen Benutzer erstellen
+            const newUser = {
+                id: Date.now(),
+                username,
+                password,
+                firstName,
+                lastName,
+                phoneNumber,
+                birthDate,
+                email,
+                role: 'MITARBEITER',
+                created: new Date().toISOString().split('T')[0],
+                address,
+                department,
+                position,
+                profileImage
+            };
+            
+            // Benutzer zur Datenbank hinzufügen
+            users.push(newUser);
+            
+            // Benutzer-Tabelle aktualisieren
+            renderUsersTable();
+            
+            // Daten speichern
+            saveData();
+            
+            // Modal schließen
+            hideModal('userModal');
+            
+            // Formular zurücksetzen
+            event.target.reset();
+            
+            // Erfolgsmeldung mit Login-Daten
+            alert(`Mitarbeiter erfolgreich erstellt!\n\nLogin-Daten:\nBenutzername: ${username}\nPasswort: ${password}\n\nBitte teilen Sie diese Daten dem neuen Mitarbeiter mit.`);
+            
+            console.log('Neuer Mitarbeiter erstellt:', newUser);
+            console.log('Alle Benutzer:', users);
+        }
+
+        // Benutzer anzeigen
+        function viewUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            
+            const details = `
+Name: ${user.firstName} ${user.lastName}
+Benutzername: ${user.username}
+Telefon: ${user.phoneNumber}
+Geburtsdatum: ${user.birthDate}
+E-Mail: ${user.email || 'Nicht angegeben'}
+Adresse: ${user.address || 'Nicht angegeben'}
+Abteilung: ${user.department || 'Nicht angegeben'}
+Position: ${user.position || 'Nicht angegeben'}
+Rolle: ${user.role}
+Erstellt: ${user.created}
+            `;
+            
+            alert(details);
+        }
+
+        // Benutzer bearbeiten
+        function editUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            
+            // Modal-Titel ändern
+            document.querySelector('#userModal h2').textContent = 'Mitarbeiter bearbeiten';
+            
+            // Formular mit Benutzer-Daten füllen
+            document.getElementById('firstName').value = user.firstName;
+            document.getElementById('lastName').value = user.lastName;
+            document.getElementById('phoneNumber').value = user.phoneNumber;
+            document.getElementById('birthDate').value = user.birthDate;
+            document.getElementById('username').value = user.username;
+            document.getElementById('email').value = user.email || '';
+            document.getElementById('address').value = user.address || '';
+            document.getElementById('department').value = user.department || '';
+            document.getElementById('position').value = user.position || '';
+            document.getElementById('profileImage').value = user.profileImage || '';
+            document.getElementById('password').value = user.password;
+            
+            // Formular-Button ändern
+            const submitBtn = document.querySelector('#userModal button[type="submit"]');
+            submitBtn.textContent = 'Aktualisieren';
+            submitBtn.onclick = (e) => updateUser(e, id);
+            
+            // Modal öffnen
+            showModal('userModal');
+        }
+
+        // Benutzer aktualisieren
+        function updateUser(event, id) {
+            event.preventDefault();
+            
+            const userIndex = users.findIndex(u => u.id === id);
+            if (userIndex === -1) return;
+            
+            // Aktualisierte Daten abrufen
+            const updatedUser = {
+                ...users[userIndex],
+                firstName: document.getElementById('firstName').value,
+                lastName: document.getElementById('lastName').value,
+                phoneNumber: document.getElementById('phoneNumber').value,
+                birthDate: document.getElementById('birthDate').value,
+                username: document.getElementById('username').value,
+                email: document.getElementById('email').value,
+                address: document.getElementById('address').value,
+                department: document.getElementById('department').value,
+                position: document.getElementById('position').value,
+                profileImage: document.getElementById('profileImage').value,
+                password: document.getElementById('password').value
+            };
+            
+            // Benutzer aktualisieren
+            users[userIndex] = updatedUser;
+            
+            // Benutzer-Tabelle aktualisieren
+            renderUsersTable();
+            
+            // Modal schließen
+            hideModal('userModal');
+            
+            // Formular zurücksetzen
+            event.target.reset();
+            
+            // Erfolgsmeldung
+            alert('Mitarbeiter erfolgreich aktualisiert!');
+            
+            console.log('Benutzer aktualisiert:', updatedUser);
+        }
+
+        // Benutzer löschen
+        function deleteUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            
+            if (user.role === 'ADMIN') {
+                alert('Administratoren können nicht gelöscht werden!');
+                return;
+            }
+            
+            if (confirm(`Möchten Sie den Mitarbeiter "${user.firstName} ${user.lastName}" wirklich löschen?`)) {
+                users = users.filter(u => u.id !== id);
+                renderUsersTable();
+                alert('Mitarbeiter erfolgreich gelöscht!');
+                console.log('Benutzer gelöscht:', user);
+            }
+        }
+
+                 // Neue Funktionen für Schichten, Zeiterfassung und Sicherheit
+         
+         // Schicht-Funktionen
+         function startShift() {
+             if (activeShift) {
+                 alert('Es läuft bereits eine Schicht!');
+                 return;
+             }
+             
+             activeShift = {
+                 id: Date.now(),
+                 employee: currentUser.username,
+                 startTime: new Date(),
+                 status: 'Aktiv'
+             };
+             
+             updateCurrentShiftDisplay();
+             logSecurityEvent('Schicht gestartet', 'Schicht gestartet', 'SUCCESS');
+             saveData();
+         }
+         
+         function endShift() {
+             if (!activeShift) {
+                 alert('Keine aktive Schicht!');
+                 return;
+             }
+             
+             activeShift.endTime = new Date();
+             activeShift.duration = Math.round((activeShift.endTime - activeShift.startTime) / 1000 / 60); // Minuten
+             activeShift.status = 'Beendet';
+             
+             shifts.push(activeShift);
+             activeShift = null;
+             
+             updateCurrentShiftDisplay();
+             renderShiftsTable();
+             logSecurityEvent('Schicht beendet', 'Schicht beendet', 'SUCCESS');
+             saveData();
+         }
+         
+         function createShift(event) {
+             event.preventDefault();
+             
+             const employee = document.getElementById('shiftEmployee').value;
+             const day = document.getElementById('shiftDay').value;
+             const start = document.getElementById('shiftStart').value;
+             const end = document.getElementById('shiftEnd').value;
+             const notes = document.getElementById('shiftNotes').value;
+             
+             const newShift = {
+                 id: Date.now(),
+                 employee,
+                 day,
+                 startTime: start,
+                 endTime: end,
+                 notes,
+                 created: new Date().toISOString()
+             };
+             
+             shifts.push(newShift);
+             updateShiftSchedule();
+             hideModal('shiftModal');
+             event.target.reset();
+             saveData();
+             
+             alert('Schicht erfolgreich erstellt!');
+         }
+         
+         function updateCurrentShiftDisplay() {
+             const currentShiftDiv = document.getElementById('currentShift');
+             if (!currentShiftDiv) return;
+             
+             if (activeShift) {
+                 const duration = Math.round((new Date() - activeShift.startTime) / 1000 / 60);
+                 currentShiftDiv.innerHTML = `
+                     <div class="text-6xl text-green-500 mb-4">⏰</div>
+                     <p class="text-lg font-semibold text-gray-900">Aktive Schicht</p>
+                     <p class="text-sm text-gray-600">Mitarbeiter: ${activeShift.employee}</p>
+                     <p class="text-sm text-gray-600">Start: ${activeShift.startTime.toLocaleTimeString()}</p>
+                     <p class="text-sm text-gray-600">Dauer: ${duration} Min.</p>
+                 `;
+             } else {
+                 currentShiftDiv.innerHTML = `
+                     <div class="text-6xl text-gray-300 mb-4">⏰</div>
+                     <p class="text-gray-600">Keine aktive Schicht</p>
+                 `;
+             }
+         }
+         
+         function updateShiftSchedule() {
+             // Schichtplan für die Woche aktualisieren
+             const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+             
+             days.forEach(day => {
+                 const dayShifts = shifts.filter(s => s.day === day);
+                 const element = document.getElementById(`${day}-shift`);
+                 if (element && dayShifts.length > 0) {
+                     const shift = dayShifts[0];
+                     element.innerHTML = `
+                         <div class="font-medium">${shift.employee}</div>
+                         <div class="text-gray-500">${shift.startTime} - ${shift.endTime}</div>
+                     `;
+                 }
+             });
+         }
+         
+         function renderShiftsTable() {
+             const tbody = document.getElementById('shiftsTableBody');
+             if (!tbody) return;
+             
+             tbody.innerHTML = shifts.map(shift => `
+                 <tr>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm font-medium text-gray-900">${shift.employee}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${shift.startTime ? new Date(shift.startTime).toLocaleString() : shift.startTime}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${shift.endTime ? new Date(shift.endTime).toLocaleString() : '-'}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${shift.duration ? shift.duration + ' Min.' : '-'}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${shift.status === 'Aktiv' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">${shift.status}</span>
+                     </td>
+                 </tr>
+             `).join('');
+             
+             lucide.createIcons();
+         }
+         
+         // Zeiterfassung-Funktionen
+         function startBreak() {
+             if (timeTracking.breakStart) {
+                 alert('Pause läuft bereits!');
+                 return;
+             }
+             
+             timeTracking.breakStart = new Date();
+             updateTimeDisplay();
+             logSecurityEvent('Pause gestartet', 'Pause gestartet', 'SUCCESS');
+         }
+         
+         function endBreak() {
+             if (!timeTracking.breakStart) {
+                 alert('Keine Pause läuft!');
+                 return;
+             }
+             
+             timeTracking.breakEnd = new Date();
+             const breakDuration = (timeTracking.breakEnd - timeTracking.breakStart) / 1000 / 60; // Minuten
+             timeTracking.dailyBreakTime += breakDuration;
+             timeTracking.breakStart = null;
+             timeTracking.breakEnd = null;
+             
+             updateTimeDisplay();
+             logSecurityEvent('Pause beendet', 'Pause beendet', 'SUCCESS');
+             saveData();
+         }
+         
+         function updateTimeDisplay() {
+             const currentTimeEl = document.getElementById('currentTime');
+             const workTimeEl = document.getElementById('workTime');
+             const breakTimeEl = document.getElementById('breakTime');
+             
+             if (currentTimeEl) {
+                 currentTimeEl.textContent = new Date().toLocaleTimeString();
+             }
+             
+             if (workTimeEl) {
+                 workTimeEl.textContent = formatTime(timeTracking.dailyWorkTime);
+             }
+             
+             if (breakTimeEl) {
+                 breakTimeEl.textContent = formatTime(timeTracking.dailyBreakTime);
+             }
+         }
+         
+         function formatTime(minutes) {
+             const hours = Math.floor(minutes / 60);
+             const mins = Math.floor(minutes % 60);
+             return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:00`;
+         }
+         
+         // Sicherheits-Funktionen
+         function logSecurityEvent(action, details, status) {
+             const logEntry = {
+                 id: Date.now(),
+                 timestamp: new Date().toISOString(),
+                 user: currentUser ? currentUser.username : 'System',
+                 action,
+                 details,
+                 status,
+                 ipAddress: '127.0.0.1' // Simulierte IP
+             };
+             
+             securityLog.unshift(logEntry);
+             
+             // Nur die letzten 100 Einträge behalten
+             if (securityLog.length > 100) {
+                 securityLog = securityLog.slice(0, 100);
+             }
+             
+             updateSecurityDisplay();
+             saveData();
+         }
+         
+         function logAccessEvent(page, details) {
+             const logEntry = {
+                 id: Date.now(),
+                 timestamp: new Date().toISOString(),
+                 user: currentUser ? currentUser.username : 'System',
+                 page,
+                 details
+             };
+             
+             accessLog.unshift(logEntry);
+             
+             // Nur die letzten 100 Einträge behalten
+             if (accessLog.length > 100) {
+                 accessLog = accessLog.slice(0, 100);
+             }
+             
+             saveData();
+         }
+         
+         function updateSecurityDisplay() {
+             // Sicherheitsstatus aktualisieren
+             const activeSessionsEl = document.getElementById('active-sessions');
+             const loginAttemptsEl = document.getElementById('login-attempts');
+             const failedLoginsEl = document.getElementById('failed-logins');
+             const suspiciousActivitiesEl = document.getElementById('suspicious-activities');
+             
+             if (activeSessionsEl) activeSessionsEl.textContent = isLoggedIn ? '1' : '0';
+             if (loginAttemptsEl) loginAttemptsEl.textContent = securityLog.filter(log => log.action.includes('Login')).length;
+             if (failedLoginsEl) failedLoginsEl.textContent = securityLog.filter(log => log.status === 'FAILED').length;
+             if (suspiciousActivitiesEl) suspiciousActivitiesEl.textContent = securityLog.filter(log => log.status === 'SUSPICIOUS').length;
+             
+             // Sicherheitslog-Tabelle aktualisieren
+             renderSecurityTable();
+             renderAccessTable();
+         }
+         
+         function renderSecurityTable() {
+             const tbody = document.getElementById('securityTableBody');
+             if (!tbody) return;
+             
+             tbody.innerHTML = securityLog.slice(0, 20).map(log => `
+                 <tr>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${new Date(log.timestamp).toLocaleString()}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm font-medium text-gray-900">${log.user}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${log.action}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${log.ipAddress}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${log.status === 'SUCCESS' ? 'bg-green-100 text-green-800' : log.status === 'FAILED' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}">${log.status}</span>
+                     </td>
+                 </tr>
+             `).join('');
+             
+             lucide.createIcons();
+         }
+         
+         function renderAccessTable() {
+             const tbody = document.getElementById('accessTableBody');
+             if (!tbody) return;
+             
+             tbody.innerHTML = accessLog.slice(0, 20).map(log => `
+                 <tr>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${new Date(log.timestamp).toLocaleString()}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm font-medium text-gray-900">${log.user}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${log.page}</div>
+                     </td>
+                     <td class="px-6 py-4 whitespace-nowrap">
+                         <div class="text-sm text-gray-900">${log.details}</div>
+                     </td>
+                 </tr>
+             `).join('');
+             
+             lucide.createIcons();
+         }
+         
+         function exportSecurityLog() {
+             try {
+                 const exportData = {
+                     securityLog: securityLog,
+                     accessLog: accessLog,
+                     exportDate: new Date().toISOString(),
+                     version: '1.0.0'
+                 };
+                 
+                 const dataStr = JSON.stringify(exportData, null, 2);
+                 const dataBlob = new Blob([dataStr], {type: 'application/json'});
+                 
+                 const link = document.createElement('a');
+                 link.href = URL.createObjectURL(dataBlob);
+                 link.download = `security_log_${new Date().toISOString().split('T')[0]}.json`;
+                 link.click();
+                 
+                 console.log('Sicherheitslog erfolgreich exportiert');
+             } catch (error) {
+                 console.error('Fehler beim Exportieren:', error);
+                 alert('Fehler beim Exportieren des Sicherheitslogs!');
+             }
+         }
+         
+         // Dashboard beim Laden aktualisieren
+                 document.addEventListener('DOMContentLoaded', function() {
+            // DEBUG-FUNKTIONEN SOFORT ERSTELLEN (vor loadData!)
+            window.debugLogin = function() {
+                console.log('=== DEBUG LOGIN ===');
+                console.log('Aktuelle Benutzer:', users);
+                console.log('Admin-Account vorhanden?', users.find(u => u.username === 'admin'));
+                console.log('LocalStorage users:', localStorage.getItem('geldtransfer_users'));
+                return users;
+            };
+            
+            window.resetAdmin = function() {
+                console.log('=== ADMIN RESET ===');
+                // Benutzer-Array zurücksetzen und Admin hinzufügen
+                users = [{
+                    id: 1,
+                    username: 'admin',
+                    password: '1234',
+                    firstName: 'Admin',
+                    lastName: 'Administrator',
+                    phoneNumber: '+49 123 456789',
+                    birthDate: '1990-01-01',
+                    email: 'admin@geldtransfer.de',
+                    role: 'ADMIN',
+                    created: 'Heute',
+                    address: 'Adminstraße 1, 12345 Berlin',
+                    department: 'IT',
+                    position: 'Systemadministrator',
+                    profileImage: ''
+                }];
+                
+                // Sofort speichern
+                localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                console.log('Admin-Account wurde zurückgesetzt!');
+                console.log('Neue Benutzer:', users);
+                alert('Admin-Account wurde zurückgesetzt! Login: admin / 1234');
+                return users;
+            };
+            
+            // AUTOMATISCHER ADMIN-LOGIN AKTIVIERT
+            console.log('=== AUTOMATISCHER ADMIN LOGIN ===');
+            loadData();
+            
+            // Admin-Account sofort verwenden
+            const adminUser = users.find(u => u.username === 'admin' && u.password === '1234');
+            if (adminUser) {
+                console.log('✅ Admin-Account gefunden, automatischer Login startet...');
+                
+                // Sofort als Admin anmelden
+                currentUser = adminUser;
+                isLoggedIn = true;
+                
+                // Login-Modal VERSTECKEN (nicht anzeigen!)
+                const loginModal = document.getElementById('loginModal');
+                if (loginModal) {
+                    loginModal.classList.add('hidden');
+                    console.log('Login-Modal versteckt');
+                }
+                
+                // Hauptinhalt ANZEIGEN (nicht ausblenden!)
+                const mainContent = document.querySelector('.flex');
+                if (mainContent) {
+                    mainContent.classList.remove('hidden');
+                    console.log('Hauptinhalt angezeigt');
+                }
+                
+                // Header aktualisieren
+                const userInfo = document.getElementById('user-info');
+                const logoutBtn = document.getElementById('logout-btn');
+                const currentUserSpan = document.getElementById('current-user');
+                
+                if (userInfo) userInfo.classList.remove('hidden');
+                if (logoutBtn) logoutBtn.classList.remove('hidden');
+                if (currentUserSpan) currentUserSpan.textContent = `${adminUser.firstName} ${adminUser.lastName}`;
+                
+                console.log('Header aktualisiert');
+                
+                // Alle Tabellen rendern
+                try {
+                    updateDashboardStats();
+                    renderTransfersTable();
+                    renderDropoutsTable();
+                    renderUsersTable();
+                    console.log('Tabellen gerendert');
+                } catch (error) {
+                    console.error('Fehler beim Rendern der Tabellen:', error);
+                }
+                
+                // System-Informationen aktualisieren
+                try {
+                    updateSystemInfo();
+                    console.log('System-Info aktualisiert');
+                } catch (error) {
+                    console.error('Fehler beim Aktualisieren der System-Info:', error);
+                }
+                
+                // Balkendiagramme initialisieren
+                try {
+                    setTimeout(() => updateBars(), 100);
+                    console.log('Balkendiagramme initialisiert');
+                } catch (error) {
+                    console.error('Fehler beim Initialisieren der Balkendiagramme:', error);
+                }
+                
+                // Dashboard laden
+                try {
+                    showPage('dashboard');
+                    console.log('Dashboard geladen');
+                } catch (error) {
+                    console.error('Fehler beim Laden des Dashboards:', error);
+                }
+                
+                // Sicherheitsereignis loggen
+                try {
+                    logSecurityEvent('Automatischer Login', 'Admin automatisch angemeldet', 'SUCCESS');
+                    console.log('Sicherheitsereignis geloggt');
+                } catch (error) {
+                    console.error('Fehler beim Loggen des Sicherheitsereignisses:', error);
+                }
+                
+                console.log('🎉 AUTOMATISCHER ADMIN-LOGIN ABGESCHLOSSEN!');
+                
+            } else {
+                console.error('❌ KRITISCHER FEHLER: Admin-Account nicht gefunden!');
+                alert('Admin-Account konnte nicht gefunden werden! Bitte laden Sie die Seite neu.');
+            }
+            
+            // Event-Listener für Login-Formular (für spätere Mitarbeiter-Logins)
+            const loginForm = document.getElementById('loginForm');
+            const loginUsername = document.getElementById('loginUsername');
+            const loginPassword = document.getElementById('loginPassword');
+            
+            if (loginForm) {
+                loginForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    handleLogin(e);
+                });
+            }
+            
+            // Enter-Taste für schnelle Anmeldung
+            if (loginUsername) {
+                loginUsername.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        loginPassword.focus();
+                    }
+                });
+            }
+            
+            if (loginPassword) {
+                loginPassword.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        handleLogin(e);
+                    }
+                });
+            }
+            
+
+            
+            // Event-Listener für Transaktions-Modal
+            document.getElementById('transactionAmount').addEventListener('input', calculateTransactionTotal);
+            document.getElementById('transactionFees').addEventListener('input', calculateTransactionTotal);
+            
+            console.log('Anwendung geladen. Bitte melden Sie sich an.');
+            console.log('Admin-Login: admin / 1234');
+            console.log('Verfügbare Benutzer beim Start:', users);
+            
+            // Debug-Funktion global verfügbar machen
+            window.debugLogin = function() {
+                console.log('=== DEBUG LOGIN ===');
+                console.log('Aktuelle Benutzer:', users);
+                console.log('Admin-Account vorhanden?', users.find(u => u.username === 'admin'));
+                console.log('LocalStorage users:', localStorage.getItem('geldtransfer_users'));
+                return users;
+            };
+            
+            // Admin-Reset-Funktion global verfügbar machen
+            window.resetAdmin = function() {
+                console.log('=== ADMIN RESET ===');
+                // Benutzer-Array zurücksetzen und Admin hinzufügen
+                users = [{
+                    id: 1,
+                    username: 'admin',
+                    password: '1234',
+                    firstName: 'Admin',
+                    lastName: 'Administrator',
+                    phoneNumber: '+49 123 456789',
+                    birthDate: '1990-01-01',
+                    email: 'admin@geldtransfer.de',
+                    role: 'ADMIN',
+                    created: 'Heute',
+                    address: 'Adminstraße 1, 12345 Berlin',
+                    department: 'IT',
+                    position: 'Systemadministrator',
+                    profileImage: ''
+                }];
+                
+                // Sofort speichern
+                localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                console.log('Admin-Account wurde zurückgesetzt!');
+                console.log('Neue Benutzer:', users);
+                alert('Admin-Account wurde zurückgesetzt! Login: admin / 1234');
+                return users;
+            };
+        });
+    </script>
+</body>
+</html>
