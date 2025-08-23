@@ -1,0 +1,58 @@
+{
+  "dependencies": {
+    "mongodb": "^6.18.0"
+  },
+  "name": "ordner",
+  "version": "1.0.0",
+  "description": "Ein modernes Web-Interface für die Verwaltung von Geldtransfers mit automatischer MongoDB-Installation.",
+  "main": "main.js",
+
+  "devDependencies": {
+    "electron": "^37.3.1",
+    "electron-builder": "^26.0.12"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "build-win": "electron-builder --win",
+    "dist": "electron-builder --publish=never"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KajauHamaAmin/geldtransferneu.git"
+  },
+  "keywords": ["geldtransfer", "tracker", "desktop", "electron"],
+  "author": "Geldtransfer Team",
+  "license": "ISC",
+  "build": {
+    "appId": "com.geldtransfer.tracker",
+    "productName": "Geldtransfer Tracker",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "frontend/**/*",
+      "backend/**/*",
+      "config/**/*",
+      "node_modules/**/*",
+      "!backend/node_modules/.cache",
+      "!**/*.log"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Geldtransfer Tracker"
+    }
+  },
+  "bugs": {
+    "url": "https://github.com/KajauHamaAmin/geldtransferneu/issues"
+  },
+  "homepage": "https://github.com/KajauHamaAmin/geldtransferneu#readme"
+}

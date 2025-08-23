@@ -7,48 +7,195 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/uuid@latest/dist/umd/uuid.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     
-
+    <style>
+        /* RESPONSIVE DESIGN - KOMPLETT ÜBERARBEITET */
+        
+        /* Basis-Layout */
+        body {
+            overflow-x: hidden;
+        }
+        
+        /* Sidebar */
+        #sidebar {
+            width: 256px;
+            min-height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+        
+        /* Main Content */
+        #main-content {
+            margin-left: 256px;
+            width: calc(100% - 256px);
+            min-height: 100vh;
+            transition: margin-left 0.3s ease;
+        }
+        
+        /* Header anpassen */
+        header {
+            margin-left: 256px;
+            transition: margin-left 0.3s ease;
+        }
+        
+        /* Mobile Menu Toggle */
+        #mobile-menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1001;
+            background: #374151;
+            color: white;
+            border: none;
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        /* Responsive Breakpoints */
+        @media (max-width: 1200px) {
+            #sidebar { width: 200px; }
+            #main-content { margin-left: 200px; width: calc(100% - 200px); }
+            header { margin-left: 200px; }
+        }
+        
+        @media (max-width: 768px) {
+            #sidebar { 
+                transform: translateX(-100%);
+                width: 250px;
+            }
+            #sidebar.open { transform: translateX(0); }
+            #main-content { 
+                margin-left: 0; 
+                width: 100%;
+                padding: 1rem;
+            }
+            header { 
+                margin-left: 0;
+                padding: 1rem;
+            }
+            #mobile-menu-toggle { display: block; }
+        }
+        
+        @media (max-width: 480px) {
+            #main-content { padding: 0.5rem; }
+            header { padding: 0.5rem; }
+            .page-content { padding: 0.5rem; }
+        }
+        
+        /* Dashboard Cards */
+        .dashboard-stats {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            margin-bottom: 2rem;
+        }
+        
+        /* Responsive Cards */
+        .responsive-card {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        /* Responsive Tables */
+        .responsive-table {
+            overflow-x: auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        /* Responsive Forms */
+        .responsive-form input,
+        .responsive-form select,
+        .responsive-form textarea {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        /* Layout Fixes */
+        .page-content {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        
+        /* Grid System */
+        .grid {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .grid-cols-1 { grid-template-columns: 1fr; }
+        .grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+        .grid-cols-5 { grid-template-columns: repeat(5, 1fr); }
+        
+        @media (max-width: 1200px) {
+            .grid-cols-5 { grid-template-columns: repeat(4, 1fr); }
+        }
+        
+        @media (max-width: 992px) {
+            .grid-cols-4, .grid-cols-5 { grid-template-columns: repeat(3, 1fr); }
+        }
+        
+        @media (max-width: 768px) {
+            .grid-cols-3, .grid-cols-4, .grid-cols-5 { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        @media (max-width: 480px) {
+            .grid-cols-2, .grid-cols-3, .grid-cols-4, .grid-cols-5 { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
-<body class="bg-gray-100">
-    <!-- Header -->
-    <header class="bg-white shadow-sm border-b border-gray-200">
-        <div class="flex justify-between items-center px-6 py-4">
-            <h1 class="text-2xl font-bold text-gray-900">Geldtransfer Tracker</h1>
-            <div class="flex items-center space-x-4">
-                <span id="user-info" class="text-sm text-gray-600 hidden">
-                    Angemeldet als: <span id="current-user" class="font-medium"></span>
-                </span>
-                <button id="logout-btn" onclick="logout()" class="text-sm text-red-600 hover:text-red-800 hidden">
-                    Abmelden
-                </button>
+    <body class="bg-gray-100">
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-toggle" class="mobile-menu-toggle" onclick="toggleMobileMenu()">
+            <i data-lucide="menu" class="h-5 w-5"></i>
+        </button>
+        
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="flex justify-between items-center px-6 py-4">
+                <h1 class="text-2xl font-bold text-gray-900">Geldtransfer Tracker</h1>
+                <div class="flex items-center space-x-4">
+                    <span id="user-info" class="text-sm text-gray-600 hidden">
+                        Angemeldet als: <span id="current-user" class="font-medium"></span>
+                    </span>
+                    <button id="logout-btn" onclick="logout()" class="text-sm text-red-600 hover:text-red-800 hidden">
+                        Abmelden
+                    </button>
+                </div>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <div class="flex">
-        <!-- Sidebar -->
-        <aside class="w-64 bg-gray-800 min-h-screen">
-            <nav class="mt-8">
-                <ul class="space-y-2">
-                    <li><button onclick="showPage('dashboard')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md bg-gray-900 text-white">
-                        <i data-lucide="home" class="mr-3 h-5 w-5"></i>Dashboard
-                    </button></li>
-                    <li><button onclick="showPage('transfers')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
-                        <i data-lucide="credit-card" class="mr-3 h-5 w-5"></i>Transfers
-                    </button></li>
-                    <li><button onclick="showPage('dropouts')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
-                        <i data-lucide="user-x" class="mr-3 h-5 w-5"></i>Drop-Outs
-                    </button></li>
-                    <li><button onclick="showPage('users')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
-                        <i data-lucide="users" class="mr-3 h-5 w-5"></i>Mitarbeiter
-                    </button></li>
-                    <li><button onclick="showPage('providers')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
-                        <i data-lucide="building-2" class="mr-3 h-5 w-5"></i>Anbieter
-                    </button></li>
-                    <li><button onclick="showPage('audit')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
-                        <i data-lucide="file-text" class="mr-3 h-5 w-5"></i>Audit-Log
-                    </button></li>
+        <div class="flex">
+            <!-- Sidebar -->
+            <aside id="sidebar" class="sidebar w-64 bg-gray-800 min-h-screen">
+                <nav class="mt-8">
+                    <ul class="space-y-2">
+                        <li><button onclick="showPage('dashboard')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md bg-gray-900 text-white">
+                            <i data-lucide="home" class="mr-3 h-5 w-5"></i>Dashboard
+                        </button></li>
+                        <li><button onclick="showPage('transfers')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                            <i data-lucide="credit-card" class="mr-3 h-5 w-5"></i>Transfers
+                        </button></li>
+                        <li><button onclick="showPage('dropouts')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                            <i data-lucide="user-x" class="mr-3 h-5 w-5"></i>Drop-Outs
+                        </button></li>
+                        <li><button onclick="showPage('users')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                            <i data-lucide="users" class="mr-3 h-5 w-5"></i>Mitarbeiter
+                        </button></li>
+                        <li><button onclick="showPage('providers')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                            <i data-lucide="building-2" class="mr-3 h-5 w-5"></i>Anbieter
+                        </button></li>
+                        <li><button onclick="showPage('audit')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                            <i data-lucide="file-text" class="mr-3 h-5 w-5"></i>Audit-Log
+                        </button></li>
                                          <li><button onclick="showPage('shifts')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
                          <i data-lucide="clock" class="mr-3 h-5 w-5"></i>Schichten
                      </button></li>
@@ -58,24 +205,31 @@
                      <li><button onclick="showPage('security')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
                          <i data-lucide="shield" class="mr-3 h-5 w-5"></i>Sicherheit
                      </button></li>
-                     <li><button onclick="showPage('settings')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
-                         <i data-lucide="settings" class="mr-3 h-5 w-5"></i>Einstellungen
-                     </button></li>
+                                         <li><button onclick="showPage('settings')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                        <i data-lucide="settings" class="mr-3 h-5 w-5"></i>Einstellungen
+                    </button></li>
+                    <li><button onclick="showPage('admin')" class="w-full flex items-center px-6 py-3 text-left text-sm font-medium rounded-md text-gray-300 hover:bg-gray-700 hover:text-white">
+                        <i data-lucide="shield" class="mr-3 h-5 w-5"></i>Admin-Bereich
+                    </button></li>
                 </ul>
             </nav>
         </aside>
 
         <!-- Main Content -->
-        <main class="flex-1 p-6">
+        <main id="main-content" class="main-content flex-1 p-6">
             <!-- Dashboard -->
             <div id="dashboard" class="page-content">
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-2xl font-bold text-gray-900">Dashboard</h2>
+                    <button onclick="console.log('Button geklickt!'); exportTransactionsPDF();" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 flex items-center">
+                        <i data-lucide="file-text" class="mr-2 h-4 w-4"></i>
+                        PDF-Bericht exportieren
+                    </button>
                 </div>
                 
                 <!-- Stats Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-                    <div class="bg-white rounded-lg shadow p-6">
+                <div class="dashboard-stats">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center mb-4">
                             <div class="p-3 rounded-full bg-blue-500 bg-opacity-10">
                                 <i data-lucide="credit-card" class="h-6 w-6 text-blue-500"></i>
@@ -96,7 +250,7 @@
                         </div>
                     </div>
                     
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center mb-4">
                             <div class="p-3 rounded-full bg-green-500 bg-opacity-10">
                                 <i data-lucide="credit-card" class="h-6 w-6 text-green-500"></i>
@@ -117,7 +271,7 @@
                         </div>
                     </div>
                     
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center mb-4">
                             <div class="p-3 rounded-full bg-purple-500 bg-opacity-10">
                                 <i data-lucide="credit-card" class="h-6 w-6 text-purple-500"></i>
@@ -138,7 +292,7 @@
                         </div>
                     </div>
                     
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center">
                             <div class="p-3 rounded-full bg-indigo-500 bg-opacity-10">
                                 <i data-lucide="trending-up" class="h-6 w-6 text-indigo-500"></i>
@@ -151,7 +305,7 @@
                         </div>
                     </div>
                     
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center">
                             <div class="p-3 rounded-full bg-red-500 bg-opacity-10">
                                 <i data-lucide="trending-down" class="h-6 w-6 text-red-500"></i>
@@ -167,7 +321,7 @@
 
                 <!-- Charts Section -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <h3 class="text-lg font-semibold text-gray-900 mb-4">Anbieter-Vergleich</h3>
                         <div class="space-y-4">
                             <div class="flex items-center">
@@ -194,7 +348,7 @@
                         </div>
                     </div>
                     
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <h3 class="text-lg font-semibold text-gray-900 mb-4">Monatliche Entwicklung</h3>
                         <div class="space-y-4">
                             <div class="flex items-center">
@@ -223,7 +377,7 @@
                 </div>
 
                 <!-- Status-Übersicht -->
-                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Status-Übersicht</h3>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div class="text-center p-4 bg-green-50 rounded-lg">
@@ -244,7 +398,7 @@
 
 
                 <!-- Schnellaktionen -->
-                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Schnellaktionen</h3>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                         <button onclick="showModal('transferModal')" class="p-3 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
@@ -274,7 +428,7 @@
 
                 <!-- Recent Data -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <h3 class="text-lg font-semibold text-gray-900 mb-4">Letzte Transfers</h3>
                         <div class="space-y-3">
                             <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
@@ -300,7 +454,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <h3 class="text-lg font-semibold text-gray-900 mb-4">Letzte Drop-Outs</h3>
                         <div class="space-y-3">
                             <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
@@ -346,7 +500,7 @@
                 </div>
 
                 <div class="bg-white rounded-lg shadow overflow-hidden">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class=" responsive-table\ class="min-w-full divide-y divide-gray-200">
                                                  <thead class="bg-gray-50">
                              <tr>
                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transaktions-Nr.</th>
@@ -378,7 +532,7 @@
                 </div>
 
                 <div class="bg-white rounded-lg shadow overflow-hidden">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class=" responsive-table\ class="min-w-full divide-y divide-gray-200">
                                                  <thead class="bg-gray-50">
                              <tr>
                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transaktions-Nr.</th>
@@ -409,14 +563,16 @@
                 </div>
 
                 <div class="bg-white rounded-lg shadow overflow-hidden">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class=" responsive-table\ class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kontakt</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Abteilung</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rolle</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Erstellt</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vorgesetzter</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
                             </tr>
                         </thead>
@@ -434,7 +590,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center">
                             <div class="p-3 rounded-full bg-blue-100">
                                 <div class="h-6 w-6 bg-blue-600 rounded"></div>
@@ -445,7 +601,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center">
                             <div class="p-3 rounded-full bg-green-100">
                                 <div class="h-6 w-6 bg-green-600 rounded"></div>
@@ -456,7 +612,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                         <div class="flex items-center">
                             <div class="p-3 rounded-full bg-purple-100">
                                 <div class="h-6 w-6 bg-purple-600 rounded"></div>
@@ -476,8 +632,92 @@
                     <h2 class="text-2xl font-bold text-gray-900">Audit-Log</h2>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                     <p class="text-gray-600">Keine Audit-Einträge vorhanden.</p>
+                </div>
+            </div>
+
+            <!-- Admin Bereich -->
+            <div id="admin" class="page-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Admin-Bereich</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="exportAdminReport()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center">
+                            <i data-lucide="file-text" class="mr-2 h-4 w-4"></i>
+                            Admin-Bericht
+                        </button>
+                        <button onclick="backupData()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 flex items-center">
+                            <i data-lucide="download" class="mr-2 h-4 w-4"></i>
+                            Backup erstellen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Admin Dashboard -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
+                        <div class="flex items-center mb-4">
+                            <div class="p-3 rounded-full bg-blue-500 bg-opacity-10">
+                                <i data-lucide="users" class="h-6 w-6 text-blue-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Gesamt Mitarbeiter</p>
+                                <p class="text-2xl font-bold text-gray-900" id="total-employees">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
+                        <div class="flex items-center mb-4">
+                            <div class="p-3 rounded-full bg-green-500 bg-opacity-10">
+                                <i data-lucide="user-check" class="h-6 w-6 text-green-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Aktive Mitarbeiter</p>
+                                <p class="text-2xl font-bold text-gray-900" id="active-employees">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
+                        <div class="flex items-center mb-4">
+                            <div class="p-3 rounded-full bg-purple-500 bg-opacity-10">
+                                <i data-lucide="shield" class="h-6 w-6 text-purple-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Manager</p>
+                                <p class="text-2xl font-bold text-gray-900" id="total-managers">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
+                        <div class="flex items-center mb-4">
+                            <div class="p-3 rounded-full bg-red-500 bg-opacity-10">
+                                <i data-lucide="alert-triangle" class="h-6 w-6 text-red-500"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-600">Fehlgeschlagene Logins</p>
+                                <p class="text-2xl font-bold text-gray-900" id="failed-logins">0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Abteilungsübersicht -->
+                <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Abteilungsübersicht</h3>
+                    <div id="department-overview" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Wird dynamisch gefüllt -->
+                    </div>
+                </div>
+
+                <!-- Letzte Aktivitäten -->
+                <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Letzte Aktivitäten</h3>
+                    <div id="recent-activities" class="space-y-3">
+                        <!-- Wird dynamisch gefüllt -->
+                    </div>
                 </div>
             </div>
 
@@ -487,7 +727,7 @@
                     <h2 class="text-2xl font-bold text-gray-900">Einstellungen</h2>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                     <div class="space-y-6">
                         <div>
                             <h3 class="text-lg font-medium text-gray-900 mb-4">Anwendung</h3>
@@ -575,7 +815,7 @@
                  </div>
 
                  <!-- Aktuelle Schicht -->
-                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Aktuelle Schicht</h3>
                      <div id="currentShift" class="text-center py-8">
                          <div class="text-6xl text-gray-300 mb-4">⏰</div>
@@ -584,7 +824,7 @@
                  </div>
 
                  <!-- Schichtplan -->
-                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Schichtplan</h3>
                      <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
                          <div class="text-center font-medium text-gray-700">Mo</div>
@@ -627,10 +867,10 @@
                  </div>
 
                  <!-- Schichtverlauf -->
-                 <div class="bg-white rounded-lg shadow p-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Schichtverlauf</h3>
                      <div class="overflow-x-auto">
-                         <table class="min-w-full divide-y divide-gray-200">
+                         <table class=" responsive-table\ class="min-w-full divide-y divide-gray-200">
                              <thead class="bg-gray-50">
                                  <tr>
                                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mitarbeiter</th>
@@ -663,7 +903,7 @@
                  </div>
 
                  <!-- Aktuelle Zeit -->
-                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Aktuelle Arbeitszeit</h3>
                      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                          <div class="text-center">
@@ -682,7 +922,7 @@
                  </div>
 
                  <!-- Wochenübersicht -->
-                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Wochenübersicht</h3>
                      <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
                          <div class="text-center font-medium text-gray-700">Mo</div>
@@ -725,7 +965,7 @@
                  </div>
 
                  <!-- Überstunden -->
-                 <div class="bg-white rounded-lg shadow p-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Überstunden</h3>
                      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                          <div class="text-center p-4 bg-orange-50 rounded-lg">
@@ -754,7 +994,7 @@
                  </div>
 
                  <!-- Sicherheitsstatus -->
-                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Sicherheitsstatus</h3>
                      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                          <div class="text-center p-4 bg-green-50 rounded-lg">
@@ -777,10 +1017,10 @@
                  </div>
 
                  <!-- Login-Protokoll -->
-                 <div class="bg-white rounded-lg shadow p-6 mb-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card mb-6">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Login-Protokoll</h3>
                      <div class="overflow-x-auto">
-                         <table class="min-w-full divide-y divide-gray-200">
+                         <table class=" responsive-table\ class="min-w-full divide-y divide-gray-200">
                              <thead class="bg-gray-50">
                                  <tr>
                                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeitstempel</th>
@@ -798,10 +1038,10 @@
                  </div>
 
                  <!-- Zugriffsprotokoll -->
-                 <div class="bg-white rounded-lg shadow p-6">
+                 <div class="bg-white rounded-lg shadow p-4 md:p-6 responsive-card">
                      <h3 class="text-lg font-semibold text-gray-900 mb-4">Zugriffsprotokoll</h3>
                      <div class="overflow-x-auto">
-                         <table class="min-w-full divide-y divide-gray-200">
+                         <table class=" responsive-table\ class="min-w-full divide-y divide-gray-200">
                              <thead class="bg-gray-50">
                                  <tr>
                                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeitstempel</th>
@@ -829,7 +1069,7 @@
                     <p class="text-sm text-gray-600 mt-2">Melden Sie sich mit Ihren Zugangsdaten an</p>
                 </div>
                 
-                <form id="loginForm" class="space-y-4">
+                <form class=" responsive-form\ id="loginForm" class="space-y-4">
                     <div>
                         <label for="loginUsername" class="block text-sm font-medium text-gray-700 mb-1">Benutzername</label>
                         <input type="text" id="loginUsername" name="username" required 
@@ -864,7 +1104,7 @@
                     <i data-lucide="x" class="h-6 w-6"></i>
                 </button>
             </div>
-            <form class="space-y-4" onsubmit="createTransaction(event)">
+            <form class=" responsive-form\ class="space-y-4" onsubmit="createTransaction(event)">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter *</label>
                     <select id="transactionProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
@@ -916,7 +1156,7 @@
                     <i data-lucide="x" class="h-6 w-6"></i>
                 </button>
             </div>
-            <form class="space-y-4" onsubmit="createDropout(event)">
+            <form class=" responsive-form\ class="space-y-4" onsubmit="createDropout(event)">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter *</label>
                     <select id="dropoutProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
@@ -955,7 +1195,7 @@
                     <i data-lucide="x" class="h-6 w-6"></i>
                 </button>
             </div>
-            <form class="space-y-4" onsubmit="createMoneyPickup(event)">
+            <form class=" responsive-form\ class="space-y-4" onsubmit="createMoneyPickup(event)">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter</label>
                     <input type="text" id="pickupProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100" readonly>
@@ -993,7 +1233,7 @@
                     <i data-lucide="x" class="h-6 w-6"></i>
                 </button>
             </div>
-            <form class="space-y-4" onsubmit="createCashWithdrawal(event)">
+            <form class=" responsive-form\ class="space-y-4" onsubmit="createCashWithdrawal(event)">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Anbieter *</label>
                     <select id="withdrawalProvider" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
@@ -1032,7 +1272,7 @@
                     <i data-lucide="x" class="h-6 w-6"></i>
                 </button>
             </div>
-            <form class="space-y-4" onsubmit="createUser(event)">
+            <form class=" responsive-form\ class="space-y-4" onsubmit="createUser(event)">
                 <!-- Pflichtfelder -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -1079,11 +1319,52 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Abteilung</label>
-                        <input type="text" id="department" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="department" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Bitte wählen...</option>
+                            <option value="IT">IT</option>
+                            <option value="Finanzen">Finanzen</option>
+                            <option value="Kundenservice">Kundenservice</option>
+                            <option value="Verwaltung">Verwaltung</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Vertrieb">Vertrieb</option>
+                        </select>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Position</label>
-                        <input type="text" id="position" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="position" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="z.B. Sachbearbeiter, Teamleiter">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Rolle *</label>
+                        <select id="role" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="MITARBEITER">Mitarbeiter</option>
+                            <option value="MANAGER">Manager</option>
+                            <option value="ADMIN">Administrator</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Vorgesetzter</label>
+                        <select id="managerId" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Kein Vorgesetzter</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Arbeitsvertrag</label>
+                        <select id="employmentType" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Vollzeit">Vollzeit</option>
+                            <option value="Teilzeit">Teilzeit</option>
+                            <option value="Minijob">Minijob</option>
+                            <option value="Praktikum">Praktikum</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Eintrittsdatum</label>
+                        <input type="date" id="startDate" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
                 
@@ -1109,7 +1390,7 @@
                      <i data-lucide="x" class="h-6 w-6"></i>
                  </button>
              </div>
-             <form class="space-y-4" onsubmit="createShift(event)">
+             <form class=" responsive-form\ class="space-y-4" onsubmit="createShift(event)">
                  <div>
                      <label class="block text-sm font-medium text-gray-700 mb-1">Mitarbeiter *</label>
                      <select id="shiftEmployee" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
@@ -1420,28 +1701,70 @@
              weeklyHours: {},
              overtime: { today: 0, week: 0, month: 0 }
          };
-         let securityLog = [];
-         let accessLog = [];
+                 let securityLog = [];
+        let accessLog = [];
+        
+        // Neue Variablen für erweiterte Features
+        let vacations = [];
+        let dataArchives = [];
+        let appConfiguration = {
+            defaultCurrency: 'EUR',
+            defaultFee: 2.5,
+            workHoursPerDay: 8,
+            autoSave: true
+        };
 
         // Datenpersistenz-Funktionen
-                 function saveData() {
-             try {
-                 localStorage.setItem('geldtransfer_transfers', JSON.stringify(transfers));
-                 localStorage.setItem('geldtransfer_dropouts', JSON.stringify(dropouts));
-                 localStorage.setItem('geldtransfer_users', JSON.stringify(users));
-                 localStorage.setItem('geldtransfer_shifts', JSON.stringify(shifts));
-                 localStorage.setItem('geldtransfer_timeTracking', JSON.stringify(timeTracking));
-                 localStorage.setItem('geldtransfer_securityLog', JSON.stringify(securityLog));
-                 localStorage.setItem('geldtransfer_accessLog', JSON.stringify(accessLog));
-                 localStorage.setItem('geldtransfer_lastSave', new Date().toISOString());
-                 console.log('Daten erfolgreich gespeichert');
-                 
-                 // System-Informationen aktualisieren
-                 updateSystemInfo();
-             } catch (error) {
-                 console.error('Fehler beim Speichern der Daten:', error);
-             }
-         }
+        function saveData() {
+            try {
+                // Alle Daten in localStorage speichern
+                const dataToSave = {
+                    transfers: transfers,
+                    dropouts: dropouts,
+                    users: users,
+                    shifts: shifts,
+                    timeTracking: timeTracking,
+                    securityLog: securityLog,
+                    accessLog: accessLog,
+                    vacations: vacations,
+                    dataArchives: dataArchives,
+                    appConfiguration: appConfiguration
+                };
+                
+                // Prüfen ob localStorage verfügbar ist
+                if (typeof(Storage) === "undefined") {
+                    throw new Error('localStorage ist nicht verfügbar');
+                }
+                
+                // Daten speichern
+                localStorage.setItem('geldtransfer_transfers', JSON.stringify(transfers));
+                localStorage.setItem('geldtransfer_dropouts', JSON.stringify(dropouts));
+                localStorage.setItem('geldtransfer_users', JSON.stringify(users));
+                localStorage.setItem('geldtransfer_shifts', JSON.stringify(shifts));
+                localStorage.setItem('geldtransfer_timeTracking', JSON.stringify(timeTracking));
+                localStorage.setItem('geldtransfer_securityLog', JSON.stringify(securityLog));
+                localStorage.setItem('geldtransfer_accessLog', JSON.stringify(accessLog));
+                localStorage.setItem('geldtransfer_vacations', JSON.stringify(vacations));
+                localStorage.setItem('geldtransfer_dataArchives', JSON.stringify(dataArchives));
+                localStorage.setItem('geldtransfer_appConfiguration', JSON.stringify(appConfiguration));
+                localStorage.setItem('geldtransfer_lastSave', new Date().toISOString());
+                
+                console.log('Daten erfolgreich gespeichert');
+                
+                // System-Informationen aktualisieren
+                updateSystemInfo();
+                
+            } catch (error) {
+                console.error('Fehler beim Speichern der Daten:', error);
+                
+                // Benutzer über den Fehler informieren
+                if (error.message.includes('localStorage')) {
+                    alert('Fehler beim Speichern: localStorage ist nicht verfügbar. Ihre Daten werden nicht gespeichert.');
+                } else {
+                    alert('Fehler beim Speichern der Daten: ' + error.message);
+                }
+            }
+        }
 
         function updateSystemInfo() {
             const storedTransfers = document.getElementById('stored-transfers');
@@ -1460,15 +1783,23 @@
             }
         }
 
-                 function loadData() {
-             try {
-                 const savedTransfers = localStorage.getItem('geldtransfer_transfers');
-                 const savedDropouts = localStorage.getItem('geldtransfer_dropouts');
-                 const savedUsers = localStorage.getItem('geldtransfer_users');
-                 const savedShifts = localStorage.getItem('geldtransfer_shifts');
-                 const savedTimeTracking = localStorage.getItem('geldtransfer_timeTracking');
-                 const savedSecurityLog = localStorage.getItem('geldtransfer_securityLog');
-                 const savedAccessLog = localStorage.getItem('geldtransfer_accessLog');
+                function loadData() {
+            try {
+                // Prüfen ob localStorage verfügbar ist
+                if (typeof(Storage) === "undefined") {
+                    throw new Error('localStorage ist nicht verfügbar');
+                }
+                
+                const savedTransfers = localStorage.getItem('geldtransfer_transfers');
+                const savedDropouts = localStorage.getItem('geldtransfer_dropouts');
+                const savedUsers = localStorage.getItem('geldtransfer_users');
+                const savedShifts = localStorage.getItem('geldtransfer_shifts');
+                const savedTimeTracking = localStorage.getItem('geldtransfer_timeTracking');
+                const savedSecurityLog = localStorage.getItem('geldtransfer_securityLog');
+                const savedAccessLog = localStorage.getItem('geldtransfer_accessLog');
+                const savedVacations = localStorage.getItem('geldtransfer_vacations');
+                const savedDataArchives = localStorage.getItem('geldtransfer_dataArchives');
+                const savedAppConfiguration = localStorage.getItem('geldtransfer_appConfiguration');
  
                  if (savedTransfers) {
                      transfers = JSON.parse(savedTransfers);
@@ -1478,7 +1809,7 @@
                      dropouts = JSON.parse(savedDropouts);
                      console.log('Dropouts geladen:', dropouts.length);
                  }
-                                 if (savedUsers) {
+                                if (savedUsers) {
                     try {
                         const loadedUsers = JSON.parse(savedUsers);
                         console.log('Benutzer aus LocalStorage geladen:', loadedUsers.length);
@@ -1538,7 +1869,7 @@
                         permissions: ['ALL']
                     }];
                     localStorage.setItem('geldtransfer_users', JSON.stringify(users));
-                    console.log('🚨 Admin-Account wurde ERZWUNGEN!');
+                                        console.log('🚨 Admin-Account wurde ERZWUNGEN!');
                 }
                  if (savedShifts) {
                      shifts = JSON.parse(savedShifts);
@@ -1555,6 +1886,18 @@
                  if (savedAccessLog) {
                      accessLog = JSON.parse(savedAccessLog);
                      console.log('Zugriffslog geladen:', accessLog.length);
+                 }
+                 if (savedVacations) {
+                     vacations = JSON.parse(savedVacations);
+                     console.log('Urlaubsdaten geladen:', vacations.length);
+                 }
+                 if (savedDataArchives) {
+                     dataArchives = JSON.parse(savedDataArchives);
+                     console.log('Datenarchive geladen:', dataArchives.length);
+                 }
+                 if (savedAppConfiguration) {
+                     appConfiguration = JSON.parse(savedAppConfiguration);
+                     console.log('App-Konfiguration geladen');
                  }
              } catch (error) {
                  console.error('Fehler beim Laden der Daten:', error);
@@ -1669,49 +2012,77 @@
             input.click();
         }
 
-                 // Navigation
-         function showPage(pageId) {
-             // Hide all pages
-             document.querySelectorAll('.page-content').forEach(page => {
-                 page.classList.add('hidden');
-             });
-             
-             // Show selected page
-             document.getElementById(pageId).classList.remove('hidden');
-             
-             // Update sidebar active state
-             document.querySelectorAll('aside button').forEach(btn => {
-                 btn.classList.remove('bg-gray-900', 'text-white');
-                 btn.classList.add('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
-             });
-             
-             // Set active button
-             event.target.closest('button').classList.remove('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
-             event.target.closest('button').classList.add('bg-gray-900', 'text-white');
-             
-             // Filter zurücksetzen wenn zu Transfers navigiert wird
-             if (pageId === 'transfers') {
-                 currentProviderFilter = null;
-                 renderTransfersTable();
-                 updateFilterDisplay();
-             }
-             
-             // Neue Seiten-spezifische Aktionen
-             if (pageId === 'shifts') {
-                 updateCurrentShiftDisplay();
-                 updateShiftSchedule();
-                 renderShiftsTable();
-                 populateShiftEmployeeSelect();
-             } else if (pageId === 'timeTracking') {
-                 updateTimeDisplay();
-                 startTimeTracking();
-             } else if (pageId === 'security') {
-                 updateSecurityDisplay();
-             }
-             
-             // Zugriffsprotokoll loggen
-             logAccessEvent(pageId, `Seite aufgerufen`);
-         }
+                // Navigation
+        function showPage(pageId) {
+            try {
+                // Hide all pages
+                document.querySelectorAll('.page-content').forEach(page => {
+                    page.classList.add('hidden');
+                });
+                
+                // Show selected page
+                const targetPage = document.getElementById(pageId);
+                if (!targetPage) {
+                    console.error('Seite mit ID', pageId, 'nicht gefunden');
+                    return;
+                }
+                targetPage.classList.remove('hidden');
+                
+                // Update sidebar active state
+                document.querySelectorAll('aside button').forEach(btn => {
+                    btn.classList.remove('bg-gray-900', 'text-white');
+                    btn.classList.add('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
+                });
+                
+                // Set active button (nur wenn event verfügbar ist)
+                if (event && event.target) {
+                    // Sicherer Weg: Nach oben durch den DOM-Baum gehen
+                    let element = event.target;
+                    while (element && element.tagName !== 'BUTTON') {
+                        element = element.parentElement;
+                    }
+                    if (element && element.tagName === 'BUTTON') {
+                        element.classList.remove('text-gray-300', 'hover:bg-gray-700', 'hover:text-white');
+                        element.classList.add('bg-gray-900', 'text-white');
+                    }
+                }
+                
+                // Filter zurücksetzen wenn zu Transfers navigiert wird
+                if (pageId === 'transfers') {
+                    currentProviderFilter = null;
+                    renderTransfersTable();
+                    updateFilterDisplay();
+                }
+                
+                // Neue Seiten-spezifische Aktionen
+                if (pageId === 'shifts') {
+                    updateCurrentShiftDisplay();
+                    updateShiftSchedule();
+                    renderShiftsTable();
+                    populateShiftEmployeeSelect();
+                } else if (pageId === 'timeTracking') {
+                    updateTimeDisplay();
+                    startTimeTracking();
+                } else if (pageId === 'security') {
+                    updateSecurityDisplay();
+                } else if (pageId === 'admin') {
+                    // Prüfen ob der Benutzer Zugriff auf den Admin-Bereich hat
+                    if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'MANAGER')) {
+                        alert('Sie haben keinen Zugriff auf den Admin-Bereich!');
+                        showPage('dashboard');
+                        return;
+                    }
+                    updateAdminDashboard();
+                }
+                
+                // Zugriffsprotokoll loggen
+                logAccessEvent(pageId, `Seite aufgerufen`);
+                
+            } catch (error) {
+                console.error('Fehler beim Navigieren zur Seite', pageId, ':', error);
+                alert('Fehler beim Laden der Seite: ' + error.message);
+            }
+        }
          
          // Mitarbeiter-Liste für Schicht-Modal füllen
          function populateShiftEmployeeSelect() {
@@ -1740,6 +2111,7 @@
              // Modal zurücksetzen wenn es das User-Modal ist
              if (modalId === 'userModal') {
                  resetUserModal();
+                 populateManagerList();
              }
              
              // Setze Gesamtbeträge zurück für Transfer-Modal
@@ -1786,6 +2158,9 @@
             const submitBtn = document.querySelector('#userModal button[type="submit"]');
             submitBtn.textContent = 'Erstellen';
             submitBtn.onclick = createUser;
+            
+            // Manager-Liste füllen
+            populateManagerList();
         }
 
         // Close modals when clicking outside
@@ -1814,66 +2189,82 @@
 
         // Dashboard-Statistiken berechnen
         function updateDashboardStats() {
-            // Western Union
-            const wuTransfers = transfers.filter(t => t.provider === 'Western Union' && t.status === 'Abgeschlossen');
-            const wuSendAmount = wuTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
-            const wuPickupAmount = wuTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
-            const wuAmount = wuSendAmount - wuPickupAmount; // Verschicken - Abholen
-            const wuFees = wuTransfers.reduce((sum, t) => sum + t.fees, 0);
-            const wuDropouts = dropouts.filter(d => d.provider === 'Western Union');
-            const wuDropoutAmount = wuDropouts.reduce((sum, d) => sum + d.amount, 0);
-            
-            // Ria
-            const riaTransfers = transfers.filter(t => t.provider === 'Ria' && t.status === 'Abgeschlossen');
-            const riaSendAmount = riaTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
-            const riaPickupAmount = riaTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
-            const riaAmount = riaSendAmount - riaPickupAmount; // Verschicken - Abholen
-            const riaFees = riaTransfers.reduce((sum, t) => sum + t.fees, 0);
-            const riaDropouts = dropouts.filter(d => d.provider === 'Ria');
-            const riaDropoutAmount = riaDropouts.reduce((sum, d) => sum + d.amount, 0);
-            
-            // MoneyGram
-            const mgTransfers = transfers.filter(t => t.provider === 'MoneyGram' && t.status === 'Abgeschlossen');
-            const mgSendAmount = mgTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
-            const mgPickupAmount = mgTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
-            const mgAmount = mgSendAmount - mgPickupAmount; // Verschicken - Abholen
-            const mgFees = mgTransfers.reduce((sum, t) => sum + t.fees, 0);
-            const mgDropouts = dropouts.filter(d => d.provider === 'MoneyGram');
-            const mgDropoutAmount = mgDropouts.reduce((sum, d) => sum + d.amount, 0);
-            
-            // Netto-Beträge (Transfers - Drop-Outs)
-            const wuNetto = wuAmount - wuDropoutAmount;
-            const riaNetto = riaAmount - riaDropoutAmount;
-            const mgNetto = mgAmount - mgDropoutAmount;
-            
-            // Gesamt
-            const totalAmount = wuNetto + riaNetto + mgNetto;
-            const totalFees = wuFees + riaFees + mgFees;
-            
-            // Drop-Outs Gesamt (ohne Gebühren)
-            const dropoutAmount = dropouts.reduce((sum, d) => sum + d.amount, 0);
-            
-            // Dashboard aktualisieren
-            document.getElementById('wu-amount').textContent = wuNetto.toFixed(2) + ' €';
-            document.getElementById('wu-fees').textContent = '+ ' + wuFees.toFixed(2) + ' € Gebühren';
-            
-            document.getElementById('ria-amount').textContent = riaNetto.toFixed(2) + ' €';
-            document.getElementById('ria-fees').textContent = '+ ' + riaFees.toFixed(2) + ' € Gebühren';
-            
-            document.getElementById('mg-amount').textContent = mgNetto.toFixed(2) + ' €';
-            document.getElementById('mg-fees').textContent = '+ ' + mgFees.toFixed(2) + ' € Gebühren';
-            
-            document.getElementById('total-amount').textContent = (totalAmount + totalFees).toFixed(2) + ' €';
-            document.getElementById('total-fees').textContent = 'inkl. ' + totalFees.toFixed(2) + ' € Gebühren';
-            
-            document.getElementById('dropout-amount').textContent = dropoutAmount.toFixed(2) + ' €';
-            document.getElementById('dropout-fees').textContent = 'ohne Gebühren';
-            
-            // Status-Übersicht aktualisieren
-            updateStatusOverview();
-            
-            // Balkendiagramme aktualisieren
-            updateBars();
+            try {
+                // Western Union
+                const wuTransfers = transfers.filter(t => t.provider === 'Western Union' && t.status === 'Abgeschlossen');
+                const wuSendAmount = wuTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const wuPickupAmount = wuTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const wuAmount = wuSendAmount - wuPickupAmount; // Verschicken - Abholen
+                const wuFees = wuTransfers.reduce((sum, t) => sum + (t.fees || 0), 0);
+                const wuDropouts = dropouts.filter(d => d.provider === 'Western Union');
+                const wuDropoutAmount = wuDropouts.reduce((sum, d) => sum + (d.amount || 0), 0);
+                
+                // Ria
+                const riaTransfers = transfers.filter(t => t.provider === 'Ria' && t.status === 'Abgeschlossen');
+                const riaSendAmount = riaTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const riaPickupAmount = riaTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const riaAmount = riaSendAmount - riaPickupAmount; // Verschicken - Abholen
+                const riaFees = riaTransfers.reduce((sum, t) => sum + (t.fees || 0), 0);
+                const riaDropouts = dropouts.filter(d => d.provider === 'Ria');
+                const riaDropoutAmount = riaDropouts.reduce((sum, d) => sum + (d.amount || 0), 0);
+                
+                // MoneyGram
+                const mgTransfers = transfers.filter(t => t.provider === 'MoneyGram' && t.status === 'Abgeschlossen');
+                const mgSendAmount = mgTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const mgPickupAmount = mgTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const mgAmount = mgSendAmount - mgPickupAmount; // Verschicken - Abholen
+                const mgFees = mgTransfers.reduce((sum, t) => sum + (t.fees || 0), 0);
+                const mgDropouts = dropouts.filter(d => d.provider === 'MoneyGram');
+                const mgDropoutAmount = mgDropouts.reduce((sum, d) => sum + (d.amount || 0), 0);
+                
+                // Netto-Beträge (Transfers - Drop-Outs)
+                const wuNetto = wuAmount - wuDropoutAmount;
+                const riaNetto = riaAmount - riaDropoutAmount;
+                const mgNetto = mgAmount - mgDropoutAmount;
+                
+                // Gesamt
+                const totalAmount = wuNetto + riaNetto + mgNetto;
+                const totalFees = wuFees + riaFees + mgFees;
+                
+                // Drop-Outs Gesamt (ohne Gebühren)
+                const dropoutAmount = dropouts.reduce((sum, d) => sum + (d.amount || 0), 0);
+                
+                // Dashboard aktualisieren (mit Fehlerbehandlung)
+                const wuAmountEl = document.getElementById('wu-amount');
+                const wuFeesEl = document.getElementById('wu-fees');
+                const riaAmountEl = document.getElementById('ria-amount');
+                const riaFeesEl = document.getElementById('ria-fees');
+                const mgAmountEl = document.getElementById('mg-amount');
+                const mgFeesEl = document.getElementById('mg-fees');
+                const totalAmountEl = document.getElementById('total-amount');
+                const totalFeesEl = document.getElementById('total-fees');
+                const dropoutAmountEl = document.getElementById('dropout-amount');
+                const dropoutFeesEl = document.getElementById('dropout-fees');
+                
+                if (wuAmountEl) wuAmountEl.textContent = wuNetto.toFixed(2) + ' €';
+                if (wuFeesEl) wuFeesEl.textContent = '+ ' + wuFees.toFixed(2) + ' € Gebühren';
+                
+                if (riaAmountEl) riaAmountEl.textContent = riaNetto.toFixed(2) + ' €';
+                if (riaFeesEl) riaFeesEl.textContent = '+ ' + riaFees.toFixed(2) + ' € Gebühren';
+                
+                if (mgAmountEl) mgAmountEl.textContent = mgNetto.toFixed(2) + ' €';
+                if (mgFeesEl) mgFeesEl.textContent = '+ ' + mgFees.toFixed(2) + ' € Gebühren';
+                
+                if (totalAmountEl) totalAmountEl.textContent = (totalAmount + totalFees).toFixed(2) + ' €';
+                if (totalFeesEl) totalFeesEl.textContent = 'inkl. ' + totalFees.toFixed(2) + ' € Gebühren';
+                
+                if (dropoutAmountEl) dropoutAmountEl.textContent = dropoutAmount.toFixed(2) + ' €';
+                if (dropoutFeesEl) dropoutFeesEl.textContent = 'ohne Gebühren';
+                
+                // Status-Übersicht aktualisieren
+                updateStatusOverview();
+                
+                // Balkendiagramme aktualisieren
+                updateBars();
+                
+            } catch (error) {
+                console.error('Fehler beim Aktualisieren der Dashboard-Statistiken:', error);
+            }
         }
 
                 // Top-Kunden aktualisieren
@@ -1951,87 +2342,92 @@
 
         // Balkendiagramme aktualisieren
         function updateBars() {
-             // Anbieter-Vergleich (nur Verschicken, Abholen wird abgezogen)
-             const wuTransfers = transfers.filter(t => t.provider === 'Western Union' && t.status === 'Abgeschlossen');
-             const riaTransfers = transfers.filter(t => t.provider === 'Ria' && t.status === 'Abgeschlossen');
-             const mgTransfers = transfers.filter(t => t.provider === 'MoneyGram' && t.status === 'Abgeschlossen');
-             
-             const wuSendAmount = wuTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
-             const wuPickupAmount = wuTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
-             const wuAmount = wuSendAmount - wuPickupAmount;
-             
-             const riaSendAmount = riaTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
-             const riaPickupAmount = riaTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
-             const riaAmount = riaSendAmount - riaPickupAmount;
-             
-             const mgSendAmount = mgTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + t.amount, 0);
-             const mgPickupAmount = mgTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + t.amount, 0);
-             const mgAmount = mgSendAmount - mgPickupAmount;
-             
-             const maxAmount = Math.max(wuAmount, riaAmount, mgAmount, 1);
-             
-             // Western Union Bar
-             const wuBar = document.getElementById('wu-bar');
-             const wuValue = document.getElementById('wu-value');
-             if (wuBar && wuValue) {
-                 wuBar.style.width = `${(wuAmount / maxAmount) * 100}%`;
-                 wuValue.textContent = `${wuAmount.toFixed(2)} €`;
-             }
-             
-             // Ria Bar
-             const riaBar = document.getElementById('ria-bar');
-             const riaValue = document.getElementById('ria-value');
-             if (riaBar && riaValue) {
-                 riaBar.style.width = `${(riaAmount / maxAmount) * 100}%`;
-                 riaValue.textContent = `${riaAmount.toFixed(2)} €`;
-             }
-             
-             // MoneyGram Bar
-             const mgBar = document.getElementById('mg-bar');
-             const mgValue = document.getElementById('mg-value');
-             if (mgBar && mgValue) {
-                 mgBar.style.width = `${(mgAmount / maxAmount) * 100}%`;
-                 mgValue.textContent = `${mgAmount.toFixed(2)} €`;
-             }
-             
-             // Monatliche Entwicklung (nur Verschicken)
-             const monthlyData = {};
-             transfers.forEach(transfer => {
-                 if (transfer.status === 'Abgeschlossen' && transfer.transactionDirection === 'send') {
-                     const month = new Date(transfer.date).getMonth();
-                     monthlyData[month] = (monthlyData[month] || 0) + transfer.amount;
-                 }
-             });
-             
-             const maxMonthly = Math.max(...Object.values(monthlyData), 1);
-             
-             // Januar
-             const janBar = document.getElementById('jan-bar');
-             const janValue = document.getElementById('jan-value');
-             if (janBar && janValue) {
-                 const janAmount = monthlyData[0] || 0;
-                 janBar.style.width = `${(janAmount / maxMonthly) * 100}%`;
-                 janValue.textContent = `${janAmount.toFixed(2)} €`;
-             }
-             
-             // Februar
-             const febBar = document.getElementById('feb-bar');
-             const febValue = document.getElementById('feb-value');
-             if (febBar && febValue) {
-                 const febAmount = monthlyData[1] || 0;
-                 febBar.style.width = `${(febAmount / maxMonthly) * 100}%`;
-                 febValue.textContent = `${febAmount.toFixed(2)} €`;
-             }
-             
-             // März
-             const marBar = document.getElementById('mar-bar');
-             const marValue = document.getElementById('mar-value');
-             if (marBar && marValue) {
-                 const marAmount = monthlyData[2] || 0;
-                 marBar.style.width = `${(marAmount / maxMonthly) * 100}%`;
-                 marValue.textContent = `${marAmount.toFixed(2)} €`;
-             }
-         }
+            try {
+                // Anbieter-Vergleich (nur Verschicken, Abholen wird abgezogen)
+                const wuTransfers = transfers.filter(t => t.provider === 'Western Union' && t.status === 'Abgeschlossen');
+                const riaTransfers = transfers.filter(t => t.provider === 'Ria' && t.status === 'Abgeschlossen');
+                const mgTransfers = transfers.filter(t => t.provider === 'MoneyGram' && t.status === 'Abgeschlossen');
+                
+                const wuSendAmount = wuTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const wuPickupAmount = wuTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const wuAmount = wuSendAmount - wuPickupAmount;
+                
+                const riaSendAmount = riaTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const riaPickupAmount = riaTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const riaAmount = riaSendAmount - riaPickupAmount;
+                
+                const mgSendAmount = mgTransfers.filter(t => t.transactionDirection === 'send').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const mgPickupAmount = mgTransfers.filter(t => t.transactionDirection === 'pickup').reduce((sum, t) => sum + (t.amount || 0), 0);
+                const mgAmount = mgSendAmount - mgPickupAmount;
+                
+                const maxAmount = Math.max(wuAmount, riaAmount, mgAmount, 1);
+                
+                // Western Union Bar
+                const wuBar = document.getElementById('wu-bar');
+                const wuValue = document.getElementById('wu-value');
+                if (wuBar && wuValue) {
+                    wuBar.style.width = `${(wuAmount / maxAmount) * 100}%`;
+                    wuValue.textContent = `${wuAmount.toFixed(2)} €`;
+                }
+                
+                // Ria Bar
+                const riaBar = document.getElementById('ria-bar');
+                const riaValue = document.getElementById('ria-value');
+                if (riaBar && riaValue) {
+                    riaBar.style.width = `${(riaAmount / maxAmount) * 100}%`;
+                    riaValue.textContent = `${riaAmount.toFixed(2)} €`;
+                }
+                
+                // MoneyGram Bar
+                const mgBar = document.getElementById('mg-bar');
+                const mgValue = document.getElementById('mg-value');
+                if (mgBar && mgValue) {
+                    mgBar.style.width = `${(mgAmount / maxAmount) * 100}%`;
+                    mgValue.textContent = `${mgAmount.toFixed(2)} €`;
+                }
+                
+                // Monatliche Entwicklung (nur Verschicken)
+                const monthlyData = {};
+                transfers.forEach(transfer => {
+                    if (transfer.status === 'Abgeschlossen' && transfer.transactionDirection === 'send') {
+                        const month = new Date(transfer.date).getMonth();
+                        monthlyData[month] = (monthlyData[month] || 0) + (transfer.amount || 0);
+                    }
+                });
+                
+                const maxMonthly = Math.max(...Object.values(monthlyData), 1);
+                
+                // Januar
+                const janBar = document.getElementById('jan-bar');
+                const janValue = document.getElementById('jan-value');
+                if (janBar && janValue) {
+                    const janAmount = monthlyData[0] || 0;
+                    janBar.style.width = `${(janAmount / maxMonthly) * 100}%`;
+                    janValue.textContent = `${janAmount.toFixed(2)} €`;
+                }
+                
+                // Februar
+                const febBar = document.getElementById('feb-bar');
+                const febValue = document.getElementById('feb-value');
+                if (febBar && febValue) {
+                    const febAmount = monthlyData[1] || 0;
+                    febBar.style.width = `${(febAmount / maxMonthly) * 100}%`;
+                    febValue.textContent = `${febAmount.toFixed(2)} €`;
+                }
+                
+                // März
+                const marBar = document.getElementById('mar-bar');
+                const marValue = document.getElementById('mar-value');
+                if (marBar && marValue) {
+                    const marAmount = monthlyData[2] || 0;
+                    marBar.style.width = `${(marAmount / maxMonthly) * 100}%`;
+                    marValue.textContent = `${marAmount.toFixed(2)} €`;
+                }
+                
+            } catch (error) {
+                console.error('Fehler beim Aktualisieren der Balkendiagramme:', error);
+            }
+        }
 
 
 
@@ -2182,14 +2578,27 @@
                         ${user.email ? `<div class="text-sm text-gray-500">${user.email}</div>` : ''}
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${user.department || '-'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
                         <div class="text-sm text-gray-900">${user.position || '-'}</div>
-                        <div class="text-sm text-gray-500">${user.department || '-'}</div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${user.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">${user.role}</span>
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            user.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' : 
+                            user.role === 'MANAGER' ? 'bg-green-100 text-green-800' : 
+                            'bg-blue-100 text-blue-800'
+                        }">${user.role}</span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="text-sm text-gray-900">${user.created}</div>
+                        <div class="text-sm text-gray-900">${getManagerName(user.managerId) || '-'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            user.status === 'Aktiv' ? 'bg-green-100 text-green-800' : 
+                            user.status === 'Inaktiv' ? 'bg-red-100 text-red-800' : 
+                            'bg-gray-100 text-gray-800'
+                        }">${user.status || 'Unbekannt'}</span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="flex space-x-2">
@@ -2398,7 +2807,9 @@
              saveData();
              
              // Formular zurücksetzen
-             event.target.reset();
+             if (event && event.target && typeof event.target.reset === 'function') {
+                 event.target.reset();
+             }
              document.getElementById('transactionTotal').value = '0.00';
              
              // Sicherheitsereignis loggen
@@ -2450,7 +2861,9 @@
              saveData();
              
              // Formular zurücksetzen
-             event.target.reset();
+             if (event && event.target && typeof event.target.reset === 'function') {
+                 event.target.reset();
+             }
              
              // Sicherheitsereignis loggen
              logSecurityEvent('Drop-Out erstellt', `Drop-Out ${amount}€ für ${provider}: ${reason}`, 'SUCCESS');
@@ -2501,7 +2914,9 @@
              saveData();
              
              // Formular zurücksetzen
-             event.target.reset();
+             if (event && event.target && typeof event.target.reset === 'function') {
+                 event.target.reset();
+             }
              
              // Sicherheitsereignis loggen
              logSecurityEvent('Kassenabhebung erstellt', `Kassenabhebung ${amount}€ für ${provider}`, 'SUCCESS');
@@ -2571,77 +2986,343 @@
              saveData();
              
              // Formular zurücksetzen
-             event.target.reset();
+             if (event && event.target && typeof event.target.reset === 'function') {
+                 event.target.reset();
+             }
              
              // Sicherheitsereignis loggen
              logSecurityEvent('Geld abgeholt', `${provider} hat ${amount}€ abgeholt: ${reason}`, 'SUCCESS');
          }
 
+        // Manager-Namen abrufen
+        function getManagerName(managerId) {
+            if (!managerId) return null;
+            const manager = users.find(u => u.id === managerId);
+            return manager ? `${manager.firstName} ${manager.lastName}` : 'Unbekannt';
+        }
+
+        // Standard-Berechtigungen basierend auf Rolle
+        function getDefaultPermissions(role) {
+            switch(role) {
+                case 'ADMIN':
+                    return ['ALL'];
+                case 'MANAGER':
+                    return [
+                        'VIEW_TRANSACTIONS', 'CREATE_TRANSACTIONS', 'EDIT_TRANSACTIONS',
+                        'VIEW_DROPOUTS', 'CREATE_DROPOUTS', 'EDIT_DROPOUTS',
+                        'VIEW_EMPLOYEES', 'EDIT_EMPLOYEES',
+                        'VIEW_REPORTS', 'EXPORT_REPORTS',
+                        'VIEW_SHIFTS', 'MANAGE_SHIFTS'
+                    ];
+                case 'MITARBEITER':
+                    return [
+                        'VIEW_TRANSACTIONS', 'CREATE_TRANSACTIONS',
+                        'VIEW_DROPOUTS', 'CREATE_DROPOUTS',
+                        'VIEW_OWN_PROFILE', 'EDIT_OWN_PROFILE'
+                    ];
+                default:
+                    return ['VIEW_OWN_PROFILE'];
+            }
+        }
+
         // Mitarbeiter erstellen (nur für Admins)
         function createUser(event) {
-            event.preventDefault();
-            
-            // Prüfen ob der aktuelle Benutzer ein Admin ist
-            if (!currentUser || currentUser.role !== 'ADMIN') {
-                alert('Nur Administratoren können neue Mitarbeiter erstellen!');
+            try {
+                event.preventDefault();
+                
+                // Prüfen ob der aktuelle Benutzer ein Admin ist
+                if (!currentUser || currentUser.role !== 'ADMIN') {
+                    alert('Nur Administratoren können neue Mitarbeiter erstellen!');
+                    return;
+                }
+                
+                // Pflichtfelder abrufen
+                const firstName = document.getElementById('firstName').value.trim();
+                const lastName = document.getElementById('lastName').value.trim();
+                const phoneNumber = document.getElementById('phoneNumber').value.trim();
+                const birthDate = document.getElementById('birthDate').value;
+                
+                // Validierung der Pflichtfelder
+                if (!firstName || !lastName || !phoneNumber || !birthDate) {
+                    alert('Bitte füllen Sie alle Pflichtfelder aus!');
+                    return;
+                }
+                
+                // Optional Felder
+                const email = document.getElementById('email').value.trim();
+                const address = document.getElementById('address').value.trim();
+                const department = document.getElementById('department').value;
+                const position = document.getElementById('position').value.trim();
+                const profileImage = document.getElementById('profileImage').value.trim();
+                const role = document.getElementById('role').value;
+                const managerId = document.getElementById('managerId').value || null;
+                const employmentType = document.getElementById('employmentType').value;
+                const startDate = document.getElementById('startDate').value;
+                
+                // Passwort und Benutzername abrufen
+                const password = document.getElementById('password').value;
+                const username = document.getElementById('username').value.trim() || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`;
+                
+                // Prüfen ob Benutzername bereits existiert
+                if (users.find(u => u.username === username)) {
+                    alert('Dieser Benutzername existiert bereits! Bitte wählen Sie einen anderen.');
+                    return;
+                }
+                
+                // Neuen Benutzer erstellen
+                const newUser = {
+                    id: Date.now(),
+                    username,
+                    password,
+                    firstName,
+                    lastName,
+                    phoneNumber,
+                    birthDate,
+                    email,
+                    role: role,
+                    created: new Date().toISOString().split('T')[0],
+                    address,
+                    department,
+                    position,
+                    profileImage,
+                    managerId: managerId ? parseInt(managerId) : null,
+                    employmentType,
+                    startDate,
+                    status: 'Aktiv',
+                    lastLogin: null,
+                    permissions: getDefaultPermissions(role)
+                };
+                
+                // Benutzer zur Datenbank hinzufügen
+                users.push(newUser);
+                
+                // Benutzer-Tabelle aktualisieren
+                renderUsersTable();
+                
+                // Daten speichern
+                saveData();
+                
+                // Modal schließen
+                hideModal('userModal');
+                
+                // Formular zurücksetzen
+                if (event && event.target && typeof event.target.reset === 'function') {
+                    event.target.reset();
+                }
+                
+                // Erfolgsmeldung mit Login-Daten
+                alert(`Mitarbeiter erfolgreich erstellt!\n\nLogin-Daten:\nBenutzername: ${username}\nPasswort: ${password}\n\nBitte teilen Sie diese Daten dem neuen Mitarbeiter mit.`);
+                
+                console.log('Neuer Mitarbeiter erstellt:', newUser);
+                console.log('Alle Benutzer:', users);
+                
+                // Sicherheitsereignis loggen
+                logSecurityEvent('Mitarbeiter erstellt', `Neuer Mitarbeiter ${username} erstellt`, 'SUCCESS');
+                
+            } catch (error) {
+                console.error('Fehler beim Erstellen des Mitarbeiters:', error);
+                alert('Fehler beim Erstellen des Mitarbeiters: ' + error.message);
+            }
+        }
+
+        // Admin-Dashboard aktualisieren
+        function updateAdminDashboard() {
+            if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'MANAGER')) {
                 return;
             }
+
+            // Mitarbeiter-Statistiken
+            const totalEmployees = users.length;
+            const activeEmployees = users.filter(u => u.status === 'Aktiv').length;
+            const totalManagers = users.filter(u => u.role === 'MANAGER').length;
+            const failedLogins = securityLog.filter(log => log.type === 'FAILED').length;
+
+            document.getElementById('total-employees').textContent = totalEmployees;
+            document.getElementById('active-employees').textContent = activeEmployees;
+            document.getElementById('total-managers').textContent = totalManagers;
+            document.getElementById('failed-logins').textContent = failedLogins;
+
+            // Abteilungsübersicht
+            updateDepartmentOverview();
             
-            // Pflichtfelder abrufen
-            const firstName = document.getElementById('firstName').value;
-            const lastName = document.getElementById('lastName').value;
-            const phoneNumber = document.getElementById('phoneNumber').value;
-            const birthDate = document.getElementById('birthDate').value;
+            // Letzte Aktivitäten
+            updateRecentActivities();
+        }
+
+        // Abteilungsübersicht aktualisieren
+        function updateDepartmentOverview() {
+            const departmentOverview = document.getElementById('department-overview');
+            if (!departmentOverview) return;
+
+            const departments = {};
+            users.forEach(user => {
+                if (user.department) {
+                    if (!departments[user.department]) {
+                        departments[user.department] = { count: 0, managers: 0 };
+                    }
+                    departments[user.department].count++;
+                    if (user.role === 'MANAGER') {
+                        departments[user.department].managers++;
+                    }
+                }
+            });
+
+            departmentOverview.innerHTML = Object.entries(departments).map(([dept, data]) => `
+                <div class="p-4 border border-gray-200 rounded-lg">
+                    <h4 class="font-medium text-gray-900">${dept}</h4>
+                    <p class="text-sm text-gray-600">${data.count} Mitarbeiter</p>
+                    <p class="text-sm text-gray-500">${data.managers} Manager</p>
+                </div>
+            `).join('');
+        }
+
+        // Admin-Bericht exportieren
+        function exportAdminReport() {
+            if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'MANAGER')) {
+                alert('Nur Administratoren und Manager können Admin-Berichte exportieren!');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
             
-            // Optional Felder
-            const email = document.getElementById('email').value;
-            const address = document.getElementById('address').value;
-            const department = document.getElementById('department').value;
-            const position = document.getElementById('position').value;
-            const profileImage = document.getElementById('profileImage').value;
+            // Titel
+            doc.setFontSize(20);
+            doc.text('Admin-Bericht', 20, 20);
             
-            // Passwort und Benutzername abrufen
-            const password = document.getElementById('password').value;
-            const username = document.getElementById('username').value || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`;
+            // Datum und Uhrzeit
+            const now = new Date();
+            const today = now.toLocaleDateString('de-DE');
+            const time = now.toLocaleTimeString('de-DE');
+            doc.setFontSize(12);
+            doc.text(`Erstellt am: ${today} um ${time}`, 20, 35);
+            doc.text(`Erstellt von: ${currentUser.firstName} ${currentUser.lastName}`, 20, 45);
             
-            // Neuen Benutzer erstellen
-            const newUser = {
-                id: Date.now(),
-                username,
-                password,
-                firstName,
-                lastName,
-                phoneNumber,
-                birthDate,
-                email,
-                role: 'MITARBEITER',
-                created: new Date().toISOString().split('T')[0],
-                address,
-                department,
-                position,
-                profileImage
+            let yPosition = 60;
+            
+            // Mitarbeiter-Übersicht
+            doc.setFontSize(16);
+            doc.text('Mitarbeiter-Übersicht', 20, yPosition);
+            yPosition += 10;
+            
+            doc.setFontSize(10);
+            const totalEmployees = users.length;
+            const activeEmployees = users.filter(u => u.status === 'Aktiv').length;
+            const totalManagers = users.filter(u => u.role === 'MANAGER').length;
+            const totalAdmins = users.filter(u => u.role === 'ADMIN').length;
+            
+            doc.text(`Gesamt Mitarbeiter: ${totalEmployees}`, 20, yPosition);
+            yPosition += 6;
+            doc.text(`Aktive Mitarbeiter: ${activeEmployees}`, 20, yPosition);
+            yPosition += 6;
+            doc.text(`Manager: ${totalManagers}`, 20, yPosition);
+            yPosition += 6;
+            doc.text(`Administratoren: ${totalAdmins}`, 20, yPosition);
+            yPosition += 15;
+            
+            // Abteilungsübersicht
+            doc.setFontSize(14);
+            doc.text('Abteilungsübersicht', 20, yPosition);
+            yPosition += 8;
+            
+            const departments = {};
+            users.forEach(user => {
+                if (user.department) {
+                    if (!departments[user.department]) {
+                        departments[user.department] = { count: 0, managers: 0 };
+                    }
+                    departments[user.department].count++;
+                    if (user.role === 'MANAGER') {
+                        departments[user.department].managers++;
+                    }
+                }
+            });
+            
+            Object.entries(departments).forEach(([dept, data]) => {
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                doc.text(`${dept}: ${data.count} Mitarbeiter, ${data.managers} Manager`, 20, yPosition);
+                yPosition += 6;
+            });
+            
+            // PDF speichern
+            const filename = `Admin-Bericht_${today.replace(/\./g, '-')}.pdf`;
+            doc.save(filename);
+            
+            console.log('Admin-Bericht erstellt:', filename);
+        }
+
+        // Backup der Daten erstellen
+        function backupData() {
+            if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'MANAGER')) {
+                alert('Nur Administratoren und Manager können Backups erstellen!');
+                return;
+            }
+
+            const backup = {
+                timestamp: new Date().toISOString(),
+                createdBy: `${currentUser.firstName} ${currentUser.lastName}`,
+                data: {
+                    users: users,
+                    transfers: transfers,
+                    dropouts: dropouts,
+                    shifts: shifts,
+                    securityLog: securityLog,
+                    accessLog: accessLog
+                }
             };
+
+            const dataStr = JSON.stringify(backup, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
             
-            // Benutzer zur Datenbank hinzufügen
-            users.push(newUser);
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `Geldtransfer-Backup_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
             
-            // Benutzer-Tabelle aktualisieren
-            renderUsersTable();
+            console.log('Backup erstellt');
+            alert('Backup erfolgreich erstellt!');
+        }
+
+        // Letzte Aktivitäten aktualisieren
+        function updateRecentActivities() {
+            const recentActivities = document.getElementById('recent-activities');
+            if (!recentActivities) return;
+
+            const recentLogs = securityLog.slice(-5).reverse();
+            recentActivities.innerHTML = recentLogs.map(log => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">${log.message}</p>
+                        <p class="text-xs text-gray-500">${log.timestamp}</p>
+                    </div>
+                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        log.type === 'SUCCESS' ? 'bg-green-100 text-green-800' : 
+                        log.type === 'FAILED' ? 'bg-red-100 text-red-800' : 
+                        'bg-blue-100 text-blue-800'
+                    }">${log.type}</span>
+                </div>
+            `).join('');
+        }
+
+        // Manager-Liste im Modal füllen
+        function populateManagerList() {
+            const managerSelect = document.getElementById('managerId');
+            if (!managerSelect) return;
             
-            // Daten speichern
-            saveData();
+            // Aktuelle Optionen löschen (außer "Kein Vorgesetzter")
+            managerSelect.innerHTML = '<option value="">Kein Vorgesetzter</option>';
             
-            // Modal schließen
-            hideModal('userModal');
-            
-            // Formular zurücksetzen
-            event.target.reset();
-            
-            // Erfolgsmeldung mit Login-Daten
-            alert(`Mitarbeiter erfolgreich erstellt!\n\nLogin-Daten:\nBenutzername: ${username}\nPasswort: ${password}\n\nBitte teilen Sie diese Daten dem neuen Mitarbeiter mit.`);
-            
-            console.log('Neuer Mitarbeiter erstellt:', newUser);
-            console.log('Alle Benutzer:', users);
+            // Nur Manager und Admins als Vorgesetzte hinzufügen
+            const managers = users.filter(u => u.role === 'MANAGER' || u.role === 'ADMIN');
+            managers.forEach(manager => {
+                const option = document.createElement('option');
+                option.value = manager.id;
+                option.textContent = `${manager.firstName} ${manager.lastName} (${manager.role})`;
+                managerSelect.appendChild(option);
+            });
         }
 
         // Benutzer anzeigen
@@ -2649,6 +3330,7 @@
             const user = users.find(u => u.id === id);
             if (!user) return;
             
+            const managerName = getManagerName(user.managerId);
             const details = `
 Name: ${user.firstName} ${user.lastName}
 Benutzername: ${user.username}
@@ -2659,7 +3341,12 @@ Adresse: ${user.address || 'Nicht angegeben'}
 Abteilung: ${user.department || 'Nicht angegeben'}
 Position: ${user.position || 'Nicht angegeben'}
 Rolle: ${user.role}
+Vorgesetzter: ${managerName || 'Kein Vorgesetzter'}
+Arbeitsvertrag: ${user.employmentType || 'Nicht angegeben'}
+Eintrittsdatum: ${user.startDate || 'Nicht angegeben'}
+Status: ${user.status || 'Unbekannt'}
 Erstellt: ${user.created}
+Letzter Login: ${user.lastLogin ? new Date(user.lastLogin).toLocaleString('de-DE') : 'Nie'}
             `;
             
             alert(details);
@@ -2685,6 +3372,13 @@ Erstellt: ${user.created}
             document.getElementById('position').value = user.position || '';
             document.getElementById('profileImage').value = user.profileImage || '';
             document.getElementById('password').value = user.password;
+            document.getElementById('role').value = user.role || 'MITARBEITER';
+            document.getElementById('managerId').value = user.managerId || '';
+            document.getElementById('employmentType').value = user.employmentType || 'Vollzeit';
+            document.getElementById('startDate').value = user.startDate || '';
+            
+            // Manager-Liste füllen
+            populateManagerList();
             
             // Formular-Button ändern
             const submitBtn = document.querySelector('#userModal button[type="submit"]');
@@ -2697,60 +3391,93 @@ Erstellt: ${user.created}
 
         // Benutzer aktualisieren
         function updateUser(event, id) {
-            event.preventDefault();
-            
-            const userIndex = users.findIndex(u => u.id === id);
-            if (userIndex === -1) return;
-            
-            // Aktualisierte Daten abrufen
-            const updatedUser = {
-                ...users[userIndex],
-                firstName: document.getElementById('firstName').value,
-                lastName: document.getElementById('lastName').value,
-                phoneNumber: document.getElementById('phoneNumber').value,
-                birthDate: document.getElementById('birthDate').value,
-                username: document.getElementById('username').value,
-                email: document.getElementById('email').value,
-                address: document.getElementById('address').value,
-                department: document.getElementById('department').value,
-                position: document.getElementById('position').value,
-                profileImage: document.getElementById('profileImage').value,
-                password: document.getElementById('password').value
-            };
-            
-            // Benutzer aktualisieren
-            users[userIndex] = updatedUser;
-            
-            // Benutzer-Tabelle aktualisieren
-            renderUsersTable();
-            
-            // Modal schließen
-            hideModal('userModal');
-            
-            // Formular zurücksetzen
-            event.target.reset();
-            
-            // Erfolgsmeldung
-            alert('Mitarbeiter erfolgreich aktualisiert!');
-            
-            console.log('Benutzer aktualisiert:', updatedUser);
+            try {
+                event.preventDefault();
+                
+                const userIndex = users.findIndex(u => u.id === id);
+                if (userIndex === -1) {
+                    console.error('Benutzer mit ID', id, 'nicht gefunden');
+                    alert('Benutzer konnte nicht gefunden werden!');
+                    return;
+                }
+                
+                // Aktualisierte Daten abrufen
+                const updatedUser = {
+                    ...users[userIndex],
+                    firstName: document.getElementById('firstName').value,
+                    lastName: document.getElementById('lastName').value,
+                    phoneNumber: document.getElementById('phoneNumber').value,
+                    birthDate: document.getElementById('birthDate').value,
+                    username: document.getElementById('username').value,
+                    email: document.getElementById('email').value,
+                    address: document.getElementById('address').value,
+                    department: document.getElementById('department').value,
+                    position: document.getElementById('position').value,
+                    profileImage: document.getElementById('profileImage').value,
+                    password: document.getElementById('password').value,
+                    role: document.getElementById('role').value,
+                    managerId: document.getElementById('managerId').value ? parseInt(document.getElementById('managerId').value) : null,
+                    employmentType: document.getElementById('employmentType').value,
+                    startDate: document.getElementById('startDate').value,
+                    permissions: getDefaultPermissions(document.getElementById('role').value)
+                };
+                
+                // Benutzer aktualisieren
+                users[userIndex] = updatedUser;
+                
+                // Benutzer-Tabelle aktualisieren
+                renderUsersTable();
+                
+                // Modal schließen
+                hideModal('userModal');
+                
+                // Formular zurücksetzen
+                if (event && event.target && typeof event.target.reset === 'function') {
+                    event.target.reset();
+                }
+                
+                // Erfolgsmeldung
+                alert('Mitarbeiter erfolgreich aktualisiert!');
+                
+                console.log('Benutzer aktualisiert:', updatedUser);
+                
+                // Sicherheitsereignis loggen
+                logSecurityEvent('Benutzer aktualisiert', `Benutzer ${updatedUser.username} aktualisiert`, 'SUCCESS');
+                
+            } catch (error) {
+                console.error('Fehler beim Aktualisieren des Benutzers:', error);
+                alert('Fehler beim Aktualisieren des Benutzers: ' + error.message);
+            }
         }
 
         // Benutzer löschen
         function deleteUser(id) {
-            const user = users.find(u => u.id === id);
-            if (!user) return;
-            
-            if (user.role === 'ADMIN') {
-                alert('Administratoren können nicht gelöscht werden!');
-                return;
-            }
-            
-            if (confirm(`Möchten Sie den Mitarbeiter "${user.firstName} ${user.lastName}" wirklich löschen?`)) {
-                users = users.filter(u => u.id !== id);
-                renderUsersTable();
-                alert('Mitarbeiter erfolgreich gelöscht!');
-                console.log('Benutzer gelöscht:', user);
+            try {
+                const user = users.find(u => u.id === id);
+                if (!user) {
+                    console.error('Benutzer mit ID', id, 'nicht gefunden');
+                    alert('Benutzer konnte nicht gefunden werden!');
+                    return;
+                }
+                
+                if (user.role === 'ADMIN') {
+                    alert('Administratoren können nicht gelöscht werden!');
+                    return;
+                }
+                
+                if (confirm(`Möchten Sie den Mitarbeiter "${user.firstName} ${user.lastName}" wirklich löschen?`)) {
+                    users = users.filter(u => u.id !== id);
+                    renderUsersTable();
+                    saveData(); // Daten speichern
+                    alert('Mitarbeiter erfolgreich gelöscht!');
+                    console.log('Benutzer gelöscht:', user);
+                    
+                    // Sicherheitsereignis loggen
+                    logSecurityEvent('Mitarbeiter gelöscht', `Mitarbeiter ${user.username} gelöscht`, 'SUCCESS');
+                }
+            } catch (error) {
+                console.error('Fehler beim Löschen des Benutzers:', error);
+                alert('Fehler beim Löschen des Benutzers: ' + error.message);
             }
         }
 
@@ -2816,7 +3543,9 @@ Erstellt: ${user.created}
              shifts.push(newShift);
              updateShiftSchedule();
              hideModal('shiftModal');
-             event.target.reset();
+             if (event && event.target && typeof event.target.reset === 'function') {
+                 event.target.reset();
+             }
              saveData();
              
              alert('Schicht erfolgreich erstellt!');
@@ -3236,48 +3965,1409 @@ Erstellt: ${user.created}
             document.getElementById('transactionAmount').addEventListener('input', calculateTransactionTotal);
             document.getElementById('transactionFees').addEventListener('input', calculateTransactionTotal);
             
+            // Manager-Liste initial füllen
+            populateManagerList();
+            
             console.log('Anwendung geladen. Bitte melden Sie sich an.');
             console.log('Admin-Login: admin / 1234');
             console.log('Verfügbare Benutzer beim Start:', users);
             
-            // Debug-Funktion global verfügbar machen
-            window.debugLogin = function() {
-                console.log('=== DEBUG LOGIN ===');
-                console.log('Aktuelle Benutzer:', users);
-                console.log('Admin-Account vorhanden?', users.find(u => u.username === 'admin'));
-                console.log('LocalStorage users:', localStorage.getItem('geldtransfer_users'));
-                return users;
-            };
-            
-            // Admin-Reset-Funktion global verfügbar machen
-            window.resetAdmin = function() {
-                console.log('=== ADMIN RESET ===');
-                // Benutzer-Array zurücksetzen und Admin hinzufügen
-                users = [{
-                    id: 1,
-                    username: 'admin',
-                    password: '1234',
-                    firstName: 'Admin',
-                    lastName: 'Administrator',
-                    phoneNumber: '+49 123 456789',
-                    birthDate: '1990-01-01',
-                    email: 'admin@geldtransfer.de',
-                    role: 'ADMIN',
-                    created: 'Heute',
-                    address: 'Adminstraße 1, 12345 Berlin',
-                    department: 'IT',
-                    position: 'Systemadministrator',
-                    profileImage: ''
-                }];
+            // Debug-Funktionen sind bereits global verfügbar (oben definiert)
+
+            // PDF-Export für Transaktionen und Drop-Outs
+            window.exportTransactionsPDF = function() {
+                console.log('=== PDF-EXPORT STARTET ===');
                 
-                // Sofort speichern
-                localStorage.setItem('geldtransfer_users', JSON.stringify(users));
-                console.log('Admin-Account wurde zurückgesetzt!');
-                console.log('Neue Benutzer:', users);
-                alert('Admin-Account wurde zurückgesetzt! Login: admin / 1234');
-                return users;
+                // Prüfe ob jsPDF geladen ist
+                if (!window.jspdf) {
+                    console.error('jsPDF ist nicht geladen!');
+                    alert('PDF-Bibliothek ist nicht geladen. Bitte laden Sie die Seite neu.');
+                    return;
+                }
+                
+                console.log('jsPDF ist verfügbar:', window.jspdf);
+                
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    console.log('PDF-Dokument erstellt');
+                
+                // Titel
+                doc.setFontSize(20);
+                doc.text('Transaktions-Bericht', 20, 20);
+                
+                // Datum und Uhrzeit
+                const now = new Date();
+                const today = now.toLocaleDateString('de-DE');
+                const time = now.toLocaleTimeString('de-DE');
+                doc.setFontSize(12);
+                doc.text(`Erstellt am: ${today} um ${time}`, 20, 35);
+                
+                // Aktueller Mitarbeiter
+                if (currentUser) {
+                    doc.text(`Erstellt von: ${currentUser.firstName} ${currentUser.lastName}`, 20, 45);
+                    doc.text(`Position: ${currentUser.position || 'Mitarbeiter'}`, 20, 55);
+                }
+                
+                let yPosition = 70;
+                
+                // Zusammenfassung am Anfang
+                doc.setFontSize(14);
+                doc.text('Zusammenfassung', 20, yPosition);
+                yPosition += 8;
+                
+                doc.setFontSize(8);
+                const totalTransfers = transfers.reduce((sum, t) => sum + (t.amount || 0), 0);
+                const totalDropouts = dropouts.reduce((sum, d) => sum + (d.amount || 0), 0);
+                const totalFees = transfers.reduce((sum, t) => sum + (t.fees || 0), 0);
+                
+                doc.text(`Gesamte Transaktionen: ${totalTransfers.toFixed(2)} €`, 20, yPosition);
+                yPosition += 5;
+                doc.text(`Gesamte Gebühren: ${totalFees.toFixed(2)} €`, 20, yPosition);
+                yPosition += 5;
+                doc.text(`Gesamte Drop-Outs: ${totalDropouts.toFixed(2)} €`, 20, yPosition);
+                yPosition += 5;
+                doc.text(`Netto-Betrag: ${(totalTransfers - totalDropouts).toFixed(2)} €`, 20, yPosition);
+                yPosition += 10;
+                
+                // TRANSAKTIONEN
+                doc.setFontSize(14);
+                doc.text('Transaktionen', 20, yPosition);
+                yPosition += 8;
+                
+                doc.setFontSize(7);
+                doc.text('Transaktions-Nr.', 15, yPosition);
+                doc.text('Anbieter', 50, yPosition);
+                doc.text('Art', 75, yPosition);
+                doc.text('Betrag', 90, yPosition);
+                doc.text('Gebühren', 110, yPosition);
+                doc.text('Gesamt', 130, yPosition);
+                doc.text('Mitarbeiter', 150, yPosition);
+                doc.text('Zeit', 170, yPosition);
+                yPosition += 5;
+                
+                // Linie unter Header
+                doc.line(15, yPosition, 200, yPosition);
+                yPosition += 5;
+                
+                // Transaktions-Daten
+                transfers.forEach(transfer => {
+                    if (yPosition > 270) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    
+                    // Korrigierte Mitarbeiter-Referenz
+                    const employeeName = transfer.employee || 'Unbekannt';
+                    
+                    // Sicherheitsprüfung für alle Werte
+                    const amount = transfer.amount || 0;
+                    const fees = transfer.fees || 0;
+                    const total = amount + fees;
+                    
+                    // Korrigierte Transaktionsart-Referenz
+                    const transactionType = transfer.transactionDirection === 'send' ? 'Senden' : 
+                                          transfer.transactionDirection === 'pickup' ? 'Abholen' : 'Unbekannt';
+                    
+                    // Vollständige Transaktionsnummer (jetzt genug Platz)
+                    doc.text(transfer.transactionNumber || '-', 15, yPosition);
+                    doc.text(transfer.provider || 'Unbekannt', 50, yPosition);
+                    doc.text(transactionType, 75, yPosition);
+                    doc.text(`${amount.toFixed(2)} €`, 90, yPosition);
+                    doc.text(`${fees.toFixed(2)} €`, 110, yPosition);
+                    doc.text(`${total.toFixed(2)} €`, 130, yPosition);
+                    doc.text(employeeName, 150, yPosition);
+                    
+                    // Zeitstempel der Transaktion
+                    const transactionTime = transfer.timestamp ? new Date(transfer.timestamp).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : '-';
+                    doc.text(transactionTime, 170, yPosition);
+                    yPosition += 6;
+                });
+                
+                yPosition += 10;
+                
+                // DROP-OUTS
+                doc.setFontSize(14);
+                doc.text('Drop-Outs / Kassenabhebungen', 20, yPosition);
+                yPosition += 8;
+                
+                doc.setFontSize(7);
+                doc.text('Anbieter', 15, yPosition);
+                doc.text('Betrag', 65, yPosition);
+                doc.text('Grund', 95, yPosition);
+                doc.text('Mitarbeiter', 140, yPosition);
+                yPosition += 5;
+                
+                // Linie unter Header
+                doc.line(15, yPosition, 200, yPosition);
+                yPosition += 5;
+                
+                // Drop-Out Daten
+                dropouts.forEach(dropout => {
+                    if (yPosition > 270) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    
+                    // Korrigierte Mitarbeiter-Referenz
+                    const employeeName = dropout.employee || 'Unbekannt';
+                    
+                    // Sicherheitsprüfung für alle Werte
+                    const amount = dropout.amount || 0;
+                    
+                    doc.text(dropout.provider || 'Unbekannt', 15, yPosition);
+                    doc.text(`${amount.toFixed(2)} €`, 65, yPosition);
+                    doc.text(dropout.reason || 'Kassenabhebung', 95, yPosition);
+                    doc.text(employeeName, 140, yPosition);
+                    yPosition += 6;
+                });
+                
+                // Zusammenfassung am Ende
+                yPosition += 8;
+                doc.setFontSize(12);
+                doc.text('Zusammenfassung am Ende', 20, yPosition);
+                yPosition += 8;
+                
+                doc.setFontSize(8);
+                doc.text(`Gesamte Transaktionen: ${totalTransfers.toFixed(2)} €`, 20, yPosition);
+                yPosition += 5;
+                doc.text(`Gesamte Drop-Outs: ${totalDropouts.toFixed(2)} €`, 20, yPosition);
+                yPosition += 5;
+                doc.text(`Netto-Betrag: ${(totalTransfers - totalDropouts).toFixed(2)} €`, 20, yPosition);
+                yPosition += 15;
+                
+                // Unterschriftstelle
+                doc.setFontSize(12);
+                doc.text('Unterschriften:', 20, yPosition);
+                yPosition += 10;
+                
+                doc.setFontSize(8);
+                doc.text('Erstellt von: _________________', 20, yPosition);
+                doc.text('Datum: _________________', 120, yPosition);
+                yPosition += 8;
+                
+                doc.text('Geprüft von: _________________', 20, yPosition);
+                doc.text('Datum: _________________', 120, yPosition);
+                yPosition += 8;
+                
+                doc.text('Genehmigt von: _________________', 20, yPosition);
+                doc.text('Datum: _________________', 120, yPosition);
+                
+                // PDF speichern
+                const filename = `Transaktions-Bericht_${today.replace(/\./g, '-')}.pdf`;
+                doc.save(filename);
+                
+                console.log('✅ PDF-Bericht erfolgreich erstellt:', filename);
+                alert(`PDF-Bericht wurde erstellt: ${filename}`);
+                
+                } catch (error) {
+                    console.error('❌ Fehler beim Erstellen des PDF-Berichts:', error);
+                    alert(`Fehler beim PDF-Export: ${error.message}`);
+                }
             };
         });
+
+        // Alle neuen Features initialisieren
+        setTimeout(() => {
+            initializeAllFeatures();
+        }, 1000);
+
+        // Hilfsfunktion für sicheres Event-Handling
+        function safeEventTarget(event, fallback = null) {
+            if (event && event.target) {
+                return event.target;
+            }
+            return fallback;
+        }
+
+        // Toast-Benachrichtigungen
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full ${
+                type === 'success' ? 'bg-green-500 text-white' : 
+                type === 'error' ? 'bg-red-500 text-white' : 
+                'bg-blue-500 text-white'
+            }`;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            // Animation ein
+            setTimeout(() => toast.classList.remove('translate-x-full'), 100);
+            
+            // Nach 3 Sekunden ausblenden
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        // Live-Validierung für Eingabefelder
+        function setupLiveValidation() {
+            const inputs = document.querySelectorAll('input[required], select[required]');
+            inputs.forEach(input => {
+                input.addEventListener('blur', validateField);
+                input.addEventListener('input', clearValidation);
+            });
+        }
+
+        function validateField(event) {
+            const field = event.target;
+            const value = field.value.trim();
+            const isValid = value.length > 0;
+            
+            if (isValid) {
+                field.classList.remove('border-red-500', 'bg-red-50');
+                field.classList.add('border-green-500', 'bg-green-50');
+            } else {
+                field.classList.remove('border-green-500', 'bg-green-50');
+                field.classList.add('border-red-500', 'bg-red-50');
+            }
+        }
+
+        function clearValidation(event) {
+            const field = event.target;
+            field.classList.remove('border-red-500', 'border-green-500', 'bg-red-50', 'bg-green-50');
+            field.classList.add('border-gray-300');
+        }
+
+        // Bestätigungsdialoge
+        function showConfirmDialog(message, onConfirm) {
+            const dialog = document.createElement('div');
+            dialog.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center';
+            dialog.innerHTML = `
+                <div class="bg-white rounded-lg p-6 max-w-md mx-4">
+                    <h3 class="text-lg font-semibold mb-4">Bestätigung erforderlich</h3>
+                    <p class="text-gray-600 mb-6">${message}</p>
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="closeConfirmDialog(this)" class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                            Abbrechen
+                        </button>
+                        <button onclick="confirmAndClose(this, '${onConfirm}')" class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600">
+                            Löschen
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(dialog);
+        }
+
+        function closeConfirmDialog(button) {
+            // Sicherer Weg: Nach oben durch den DOM-Baum gehen
+            let element = button;
+            while (element && !element.classList.contains('fixed')) {
+                element = element.parentElement;
+            }
+            if (element) {
+                element.remove();
+            }
+        }
+
+        function confirmAndClose(button, onConfirm) {
+            // Sicherer Weg: Nach oben durch den DOM-Baum gehen
+            let element = button;
+            while (element && !element.classList.contains('fixed')) {
+                element = element.parentElement;
+            }
+            if (element) {
+                element.remove();
+            }
+            // Funktion sicher aufrufen
+            if (typeof window[onConfirm] === 'function') {
+                window[onConfirm]();
+            }
+        }
+
+        // Suchfunktion für Tabellen
+        function addSearchToTable(tableId, searchPlaceholder = 'Suchen...') {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            const searchDiv = document.createElement('div');
+            searchDiv.className = 'mb-4';
+            searchDiv.innerHTML = `
+                <input type="text" 
+                       placeholder="${searchPlaceholder}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                       onkeyup="filterTable('${tableId}', this.value)">
+            `;
+            
+            table.parentNode.insertBefore(searchDiv, table);
+        }
+
+        function filterTable(tableId, searchTerm) {
+            const table = document.getElementById(tableId);
+            const rows = table.querySelectorAll('tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                const matches = text.includes(searchTerm.toLowerCase());
+                row.style.display = matches ? '' : 'none';
+            });
+        }
+
+        // Sortierfunktion für Tabellen
+        function makeTableSortable(tableId) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            const headers = table.querySelectorAll('th');
+            headers.forEach((header, index) => {
+                header.style.cursor = 'pointer';
+                header.addEventListener('click', () => sortTable(tableId, index));
+                
+                // Sortier-Indikator hinzufügen
+                const indicator = document.createElement('span');
+                indicator.className = 'ml-2 text-gray-400';
+                indicator.textContent = '↕';
+                header.appendChild(indicator);
+            });
+        }
+
+        // Schnellfilter für Dashboard
+        function addDashboardFilters() {
+            const dashboard = document.getElementById('dashboard');
+            if (!dashboard) return;
+            
+            const filterDiv = document.createElement('div');
+            filterDiv.className = 'mb-6 p-4 bg-gray-50 rounded-lg';
+            filterDiv.innerHTML = `
+                <h3 class="text-lg font-semibold mb-3">Schnellfilter</h3>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="filterDashboard('today')" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                        Heute
+                    </button>
+                    <button onclick="filterDashboard('week')" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                        Diese Woche
+                    </button>
+                    <button onclick="filterDashboard('month')" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                        Dieser Monat
+                    </button>
+                    <button onclick="filterDashboard('all')" class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">
+                        Alle
+                    </button>
+                </div>
+            `;
+            
+            const firstCard = dashboard.querySelector('.grid');
+            dashboard.insertBefore(filterDiv, firstCard);
+        }
+
+        function filterDashboard(period) {
+            const now = new Date();
+            let startDate = new Date();
+            
+            switch(period) {
+                case 'today':
+                    startDate.setHours(0, 0, 0, 0);
+                    break;
+                case 'week':
+                    startDate.setDate(now.getDate() - now.getDay());
+                    startDate.setHours(0, 0, 0, 0);
+                    break;
+                case 'month':
+                    startDate.setDate(1);
+                    startDate.setHours(0, 0, 0, 0);
+                    break;
+                case 'all':
+                    startDate = new Date(0);
+                    break;
+            }
+            
+            // Dashboard-Statistiken für den Zeitraum aktualisieren
+            updateDashboardStats(startDate);
+            
+            // Aktiven Filter hervorheben
+            document.querySelectorAll('#dashboard button').forEach(btn => {
+                btn.className = btn.className.replace('bg-blue-600', 'bg-blue-500');
+            });
+            // Sicherer Zugriff auf event.target
+            if (event && event.target) {
+                event.target.className = event.target.className.replace('bg-blue-500', 'bg-blue-600');
+            }
+        }
+
+        // Bulk-Operationen für Transaktionen
+        function addBulkOperations() {
+            const transfersTable = document.getElementById('transfersTable');
+            if (!transfersTable) return;
+            
+            const bulkDiv = document.createElement('div');
+            bulkDiv.className = 'mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg';
+            bulkDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="w-4 h-4">
+                        <label for="selectAll" class="font-medium">Alle auswählen</label>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="bulkDelete()" class="px-3 py-1 bg-red-500 text-white text-sm rounded hover:bg-red-600">
+                            Ausgewählte löschen
+                        </button>
+                        <button onclick="bulkExport()" class="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">
+                            Ausgewählte exportieren
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            transfersTable.parentNode.insertBefore(bulkDiv, transfersTable);
+            
+            // Checkboxen zu jeder Zeile hinzufügen
+            const tbody = transfersTable.querySelector('tbody');
+            if (tbody) {
+                tbody.querySelectorAll('tr').forEach(row => {
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.className = 'w-4 h-4 mr-2';
+                    checkbox.dataset.transferId = row.dataset.transferId;
+                    row.querySelector('td').prepend(checkbox);
+                });
+            }
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll');
+            const checkboxes = document.querySelectorAll('#transfersTable tbody input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+        }
+
+        function bulkDelete() {
+            const selectedIds = Array.from(document.querySelectorAll('#transfersTable tbody input[type="checkbox"]:checked'))
+                .map(cb => cb.dataset.transferId);
+            
+            if (selectedIds.length === 0) {
+                showToast('Keine Transaktionen ausgewählt', 'error');
+                return;
+            }
+            
+            showConfirmDialog(`${selectedIds.length} Transaktionen wirklich löschen?`, 'executeBulkDelete');
+            
+            // Globale Variable für die ausgewählten IDs setzen
+            window.selectedIdsForDelete = selectedIds;
+        }
+
+        function executeBulkDelete() {
+            if (!window.selectedIdsForDelete) return;
+            
+            window.selectedIdsForDelete.forEach(id => {
+                const index = transfers.findIndex(t => t.id === id);
+                if (index > -1) {
+                    transfers.splice(index, 1);
+                }
+            });
+            
+            saveData();
+            renderTransfersTable();
+            updateDashboardStats();
+            showToast(`${window.selectedIdsForDelete.length} Transaktionen gelöscht`, 'success');
+            
+            // Variable zurücksetzen
+            window.selectedIdsForDelete = null;
+        }
+
+        function bulkExport() {
+            const selectedIds = Array.from(document.querySelectorAll('#transfersTable tbody input[type="checkbox"]:checked'))
+                .map(cb => cb.dataset.transferId);
+            
+            if (selectedIds.length === 0) {
+                showToast('Keine Transaktionen ausgewählt', 'error');
+                return;
+            }
+            
+            const selectedTransfers = transfers.filter(t => selectedIds.includes(t.id));
+            exportTransactionsPDF(selectedTransfers);
+        }
+
+        // Schichtplan-Vorlagen und Urlaubsplanung
+        function addShiftTemplates() {
+            const shiftPlanning = document.getElementById('shiftPlanning');
+            if (!shiftPlanning) return;
+            
+            const templateDiv = document.createElement('div');
+            templateDiv.className = 'mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg';
+            templateDiv.innerHTML = `
+                <h3 class="text-lg font-semibold mb-3">Schichtplan-Vorlagen</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="applyShiftTemplate('morning')" class="p-3 bg-blue-500 text-white rounded hover:bg-blue-600">
+                        Frühschicht (6:00 - 14:00)
+                    </button>
+                    <button onclick="applyShiftTemplate('afternoon')" class="p-3 bg-blue-500 text-white rounded hover:bg-blue-600">
+                        Spätschicht (14:00 - 22:00)
+                    </button>
+                    <button onclick="applyShiftTemplate('night')" class="p-3 bg-blue-500 text-white rounded hover:bg-blue-600">
+                        Nachtschicht (22:00 - 6:00)
+                    </button>
+                </div>
+            `;
+            
+            shiftPlanning.appendChild(templateDiv);
+        }
+
+        function applyShiftTemplate(type) {
+            const startTime = document.getElementById('shiftStartTime');
+            const endTime = document.getElementById('shiftEndTime');
+            
+            switch(type) {
+                case 'morning':
+                    startTime.value = '06:00';
+                    endTime.value = '14:00';
+                    break;
+                case 'afternoon':
+                    startTime.value = '14:00';
+                    endTime.value = '22:00';
+                    break;
+                case 'night':
+                    startTime.value = '22:00';
+                    endTime.value = '06:00';
+                    break;
+            }
+            
+            showToast(`Schichtplan-Vorlage "${type}" angewendet`, 'success');
+        }
+
+        function addVacationPlanning() {
+            const shiftPlanning = document.getElementById('shiftPlanning');
+            if (!shiftPlanning) return;
+            
+            const vacationDiv = document.createElement('div');
+            vacationDiv.className = 'mt-6 p-4 bg-green-50 border border-green-200 rounded-lg';
+            vacationDiv.innerHTML = `
+                <h3 class="text-lg font-semibold mb-3">Urlaubsplanung</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Mitarbeiter</label>
+                        <select id="vacationEmployee" class="w-full p-2 border rounded">
+                            ${users.filter(u => u.role !== 'admin').map(u => 
+                                `<option value="${u.id}">${u.firstName} ${u.lastName}</option>`
+                            ).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Urlaubstyp</label>
+                        <select id="vacationType" class="w-full p-2 border rounded">
+                            <option value="vacation">Urlaub</option>
+                            <option value="sick">Krank</option>
+                            <option value="personal">Persönlich</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Von</label>
+                        <input type="date" id="vacationStart" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Bis</label>
+                        <input type="date" id="vacationEnd" class="w-full p-2 border rounded">
+                    </div>
+                </div>
+                <button onclick="addVacation()" class="mt-4 px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600">
+                    Urlaub hinzufügen
+                </button>
+            `;
+            
+            shiftPlanning.appendChild(vacationDiv);
+        }
+
+        function addVacation() {
+            const employeeId = document.getElementById('vacationEmployee').value;
+            const type = document.getElementById('vacationType').value;
+            const start = document.getElementById('vacationStart').value;
+            const end = document.getElementById('vacationEnd').value;
+            
+            if (!employeeId || !start || !end) {
+                showToast('Bitte alle Felder ausfüllen', 'error');
+                return;
+            }
+            
+            const vacation = {
+                id: generateId(),
+                employeeId,
+                type,
+                startDate: start,
+                endDate: end,
+                createdAt: new Date().toISOString()
+            };
+            
+            if (!vacations) vacations = [];
+            vacations.push(vacation);
+            saveData();
+            
+            showToast('Urlaub erfolgreich hinzugefügt', 'success');
+            
+            // Felder zurücksetzen
+            document.getElementById('vacationStart').value = '';
+            document.getElementById('vacationEnd').value = '';
+        }
+
+        // Überstunden-Berechnung
+        function calculateOvertime(employeeId, startDate, endDate) {
+            const shifts = shiftsHistory.filter(s => 
+                s.employeeId === employeeId && 
+                new Date(s.startTime) >= startDate && 
+                new Date(s.endTime) <= endDate
+            );
+            
+            let totalWorkTime = 0;
+            let totalBreakTime = 0;
+            const standardWorkHours = 8; // 8 Stunden pro Tag
+            
+            shifts.forEach(shift => {
+                const start = new Date(shift.startTime);
+                const end = new Date(shift.endTime);
+                const workTime = (end - start) / (1000 * 60 * 60); // Stunden
+                
+                totalWorkTime += workTime;
+                totalBreakTime += shift.breakTime || 0;
+            });
+            
+            const netWorkTime = totalWorkTime - totalBreakTime;
+            const overtime = Math.max(0, netWorkTime - (standardWorkHours * shifts.length));
+            
+            return {
+                totalWorkTime: totalWorkTime.toFixed(2),
+                totalBreakTime: totalBreakTime.toFixed(2),
+                netWorkTime: netWorkTime.toFixed(2),
+                overtime: overtime.toFixed(2),
+                standardHours: standardWorkHours * shifts.length
+            };
+        }
+
+        function addOvertimeReport() {
+            const timeTracking = document.getElementById('timeTracking');
+            if (!timeTracking) return;
+            
+            const overtimeDiv = document.createElement('div');
+            overtimeDiv.className = 'mt-6 p-4 bg-purple-50 border border-purple-200 rounded-lg';
+            overtimeDiv.innerHTML = `
+                <h3 class="text-lg font-semibold mb-3">Überstunden-Bericht</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Mitarbeiter</label>
+                        <select id="overtimeEmployee" class="w-full p-2 border rounded">
+                            ${users.filter(u => u.role !== 'admin').map(u => 
+                                `<option value="${u.id}">${u.firstName} ${u.lastName}</option>`
+                            ).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Von</label>
+                        <input type="date" id="overtimeStart" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Bis</label>
+                        <input type="date" id="overtimeEnd" class="w-full p-2 border rounded">
+                    </div>
+                </div>
+                <button onclick="generateOvertimeReport()" class="px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600">
+                    Bericht generieren
+                </button>
+                <div id="overtimeResult" class="mt-4 p-3 bg-white border rounded hidden"></div>
+            `;
+            
+            timeTracking.appendChild(overtimeDiv);
+        }
+
+        function generateOvertimeReport() {
+            const employeeId = document.getElementById('overtimeEmployee').value;
+            const startDate = new Date(document.getElementById('overtimeStart').value);
+            const endDate = new Date(document.getElementById('overtimeEnd').value);
+            
+            if (!employeeId || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                showToast('Bitte alle Felder ausfüllen', 'error');
+                return;
+            }
+            
+            const overtime = calculateOvertime(employeeId, startDate, endDate);
+            const employee = users.find(u => u.id === employeeId);
+            
+            const resultDiv = document.getElementById('overtimeResult');
+            resultDiv.innerHTML = `
+                <h4 class="font-semibold mb-2">Überstunden-Bericht für ${employee.firstName} ${employee.lastName}</h4>
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div><strong>Gesamtarbeitszeit:</strong> ${overtime.totalWorkTime}h</div>
+                    <div><strong>Gesamtpausenzeit:</strong> ${overtime.totalBreakTime}h</div>
+                    <div><strong>Nettoarbeitszeit:</strong> ${overtime.netWorkTime}h</div>
+                    <div><strong>Überstunden:</strong> <span class="text-red-600 font-bold">${overtime.overtime}h</span></div>
+                    <div><strong>Sollstunden:</strong> ${overtime.standardHours}h</div>
+                </div>
+            `;
+            resultDiv.classList.remove('hidden');
+        }
+
+        // Erweiterte Berichte und PDF-Vorlagen
+        function addAdvancedReports() {
+            const reports = document.getElementById('reports');
+            if (!reports) return;
+            
+            const advancedDiv = document.createElement('div');
+            advancedDiv.className = 'mb-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg';
+            advancedDiv.innerHTML = `
+                <h3 class="text-lg font-semibold mb-3">Erweiterte Berichte</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button onclick="exportDailyReport()" class="p-3 bg-indigo-500 text-white rounded hover:bg-indigo-600">
+                        Tagesbericht exportieren
+                    </button>
+                    <button onclick="exportMonthlyReport()" class="p-3 bg-indigo-500 text-white rounded hover:bg-indigo-600">
+                        Monatsbericht exportieren
+                    </button>
+                    <button onclick="exportYearlyReport()" class="p-3 bg-indigo-500 text-white rounded hover:bg-indigo-600">
+                        Jahresbericht exportieren
+                    </button>
+                    <button onclick="exportComparisonReport()" class="p-3 bg-indigo-500 text-white rounded hover:bg-indigo-600">
+                        Vergleichsbericht exportieren
+                    </button>
+                </div>
+            `;
+            
+            reports.appendChild(advancedDiv);
+        }
+
+        function exportDailyReport() {
+            const today = new Date();
+            const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+            
+            const dailyTransfers = transfers.filter(t => {
+                const transferDate = new Date(t.createdAt);
+                return transferDate >= startOfDay && transferDate <= endOfDay;
+            });
+            
+            const dailyDropouts = dropouts.filter(d => {
+                const dropoutDate = new Date(d.createdAt);
+                return dropoutDate >= startOfDay && dropoutDate <= endOfDay;
+            });
+            
+            exportTransactionsPDF(dailyTransfers, dailyDropouts, 'Tagesbericht');
+        }
+
+        function exportMonthlyReport() {
+            const today = new Date();
+            const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59);
+            
+            const monthlyTransfers = transfers.filter(t => {
+                const transferDate = new Date(t.createdAt);
+                return transferDate >= startOfDay && transferDate <= endOfDay;
+            });
+            
+            const monthlyDropouts = dropouts.filter(d => {
+                const dropoutDate = new Date(d.createdAt);
+                return dropoutDate >= startOfDay && dropoutDate <= endOfDay;
+            });
+            
+            exportTransactionsPDF(monthlyTransfers, monthlyDropouts, 'Monatsbericht');
+        }
+
+        function exportYearlyReport() {
+            const today = new Date();
+            const startOfYear = new Date(today.getFullYear(), 0, 1);
+            const endOfYear = new Date(today.getFullYear(), 11, 31, 23, 59, 59);
+            
+            const yearlyTransfers = transfers.filter(t => {
+                const transferDate = new Date(t.createdAt);
+                return transferDate >= startOfYear && transferDate <= endOfYear;
+            });
+            
+            const yearlyDropouts = dropouts.filter(d => {
+                const dropoutDate = new Date(d.createdAt);
+                return dropoutDate >= startOfYear && dropoutDate <= endOfYear;
+            });
+            
+            exportTransactionsPDF(yearlyTransfers, yearlyDropouts, 'Jahresbericht');
+        }
+
+        function exportComparisonReport() {
+            const today = new Date();
+            const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            
+            const currentMonthTransfers = transfers.filter(t => {
+                const transferDate = new Date(t.createdAt);
+                return transferDate >= currentMonth;
+            });
+            
+            const previousMonthTransfers = transfers.filter(t => {
+                const transferDate = new Date(t.createdAt);
+                return transferDate >= previousMonth && transferDate < currentMonth;
+            });
+            
+            // Vergleichsbericht mit beiden Monaten
+            const comparisonData = {
+                currentMonth: currentMonthTransfers,
+                previousMonth: previousMonthTransfers,
+                currentMonthDropouts: dropouts.filter(d => new Date(d.createdAt) >= currentMonth),
+                previousMonthDropouts: dropouts.filter(d => {
+                    const dropoutDate = new Date(d.createdAt);
+                    return dropoutDate >= previousMonth && dropoutDate < currentMonth;
+                })
+            };
+            
+            exportComparisonPDF(comparisonData);
+        }
+
+        // Konfiguration und Einstellungen
+        function addConfigurationSettings() {
+            const settings = document.getElementById('settings');
+            if (!settings) return;
+            
+            const configDiv = document.createElement('div');
+            configDiv.className = 'mb-6 p-4 bg-orange-50 border border-orange-200 rounded-lg';
+            configDiv.innerHTML = `
+                <h3 class="text-lg font-semibold mb-3">Konfiguration</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Standardwährung</label>
+                        <select id="defaultCurrency" class="w-full p-2 border rounded" onchange="updateCurrency(this.value)">
+                            <option value="EUR">EUR (€)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="CHF">CHF (CHF)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Standard-Gebühr (%)</label>
+                        <input type="number" id="defaultFee" step="0.01" min="0" max="100" 
+                               class="w-full p-2 border rounded" onchange="updateDefaultFee(this.value)">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Arbeitsstunden pro Tag</label>
+                        <input type="number" id="workHoursPerDay" step="0.5" min="1" max="24" 
+                               class="w-full p-2 border rounded" onchange="updateWorkHours(this.value)">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Automatisches Speichern</label>
+                        <select id="autoSave" class="w-full p-2 border rounded" onchange="updateAutoSave(this.value)">
+                            <option value="true">Aktiviert</option>
+                            <option value="false">Deaktiviert</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button onclick="exportConfiguration()" class="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 mr-2">
+                        Konfiguration exportieren
+                    </button>
+                    <button onclick="importConfiguration()" class="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600">
+                        Konfiguration importieren
+                    </button>
+                </div>
+            `;
+            
+            settings.appendChild(configDiv);
+            
+            // Aktuelle Werte laden
+            loadConfiguration();
+        }
+
+        function loadConfiguration() {
+            const config = JSON.parse(localStorage.getItem('appConfiguration') || '{}');
+            
+            if (config.defaultCurrency) document.getElementById('defaultCurrency').value = config.defaultCurrency;
+            if (config.defaultFee) document.getElementById('defaultFee').value = config.defaultFee;
+            if (config.workHoursPerDay) document.getElementById('workHoursPerDay').value = config.workHoursPerDay;
+            if (config.autoSave !== undefined) document.getElementById('autoSave').value = config.autoSave;
+        }
+
+        function updateCurrency(currency) {
+            const config = JSON.parse(localStorage.getItem('appConfiguration') || '{}');
+            config.defaultCurrency = currency;
+            localStorage.setItem('appConfiguration', JSON.stringify(config));
+            showToast(`Währung auf ${currency} geändert`, 'success');
+        }
+
+        function updateDefaultFee(fee) {
+            const config = JSON.parse(localStorage.getItem('appConfiguration') || '{}');
+            config.defaultFee = parseFloat(fee);
+            localStorage.setItem('appConfiguration', JSON.stringify(config));
+            showToast(`Standard-Gebühr auf ${fee}% geändert`, 'success');
+        }
+
+        function updateWorkHours(hours) {
+            const config = JSON.parse(localStorage.getItem('appConfiguration') || '{}');
+            config.workHoursPerDay = parseFloat(hours);
+            localStorage.setItem('appConfiguration', JSON.stringify(config));
+            showToast(`Arbeitsstunden auf ${hours}h/Tag geändert`, 'success');
+        }
+
+        function updateAutoSave(enabled) {
+            const config = JSON.parse(localStorage.getItem('appConfiguration') || '{}');
+            config.autoSave = enabled === 'true';
+            localStorage.setItem('appConfiguration', JSON.stringify(config));
+            showToast(`Automatisches Speichern ${enabled === 'true' ? 'aktiviert' : 'deaktiviert'}`, 'success');
+        }
+
+        function exportConfiguration() {
+            const config = JSON.parse(localStorage.getItem('appConfiguration') || '{}');
+            const dataStr = JSON.stringify(config, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = 'app-configuration.json';
+            link.click();
+            
+            showToast('Konfiguration exportiert', 'success');
+        }
+
+        function importConfiguration() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const config = JSON.parse(e.target.result);
+                        localStorage.setItem('appConfiguration', JSON.stringify(config));
+                        loadConfiguration();
+                        showToast('Konfiguration importiert', 'success');
+                    } catch (error) {
+                        showToast('Fehler beim Importieren der Konfiguration', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        // Performance-Optimierungen und Lazy Loading
+        function addPagination(tableId, pageSize = 20) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            const totalPages = Math.ceil(rows.length / pageSize);
+            
+            if (totalPages <= 1) return;
+            
+            const paginationDiv = document.createElement('div');
+            paginationDiv.className = 'mt-4 flex items-center justify-between';
+            paginationDiv.innerHTML = `
+                <div class="text-sm text-gray-700">
+                    Zeige ${pageSize} von ${rows.length} Einträgen
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="changePage('${tableId}', 1)" class="px-3 py-1 border rounded hover:bg-gray-50">
+                        Erste
+                    </button>
+                    <button onclick="changePage('${tableId}', currentPage - 1)" class="px-3 py-1 border rounded hover:bg-gray-50">
+                        Zurück
+                    </button>
+                    <span class="px-3 py-1">Seite <span id="currentPage">1</span> von ${totalPages}</span>
+                    <button onclick="changePage('${tableId}', currentPage + 1)" class="px-3 py-1 border rounded hover:bg-gray-50">
+                        Weiter
+                    </button>
+                    <button onclick="changePage('${tableId}', ${totalPages})" class="px-3 py-1 border rounded hover:bg-gray-50">
+                        Letzte
+                    </button>
+                </div>
+            `;
+            
+            table.parentNode.appendChild(paginationDiv);
+            
+            // Paginierung initialisieren
+            window.currentPage = 1;
+            showPageRows(tableId, 1, pageSize);
+        }
+
+        function showPageRows(tableId, page, pageSize) {
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            const start = (page - 1) * pageSize;
+            const end = start + pageSize;
+            
+            rows.forEach((row, index) => {
+                row.style.display = (index >= start && index < end) ? '' : 'none';
+            });
+            
+            document.getElementById('currentPage').textContent = page;
+            window.currentPage = page;
+        }
+
+        function changePage(tableId, page) {
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            const pageSize = 20;
+            const totalPages = Math.ceil(rows.length / pageSize);
+            
+            if (page < 1 || page > totalPages) return;
+            
+            showPageRows(tableId, page, pageSize);
+        }
+
+        // Automatisches Speichern
+        function setupAutoSave() {
+            const config = JSON.parse(localStorage.getItem('appConfiguration') || '{}');
+            if (config.autoSave) {
+                setInterval(() => {
+                    saveData();
+                    console.log('Automatisch gespeichert:', new Date().toLocaleTimeString());
+                }, 30000); // Alle 30 Sekunden
+            }
+        }
+
+        // Datenarchivierung
+        function archiveOldData() {
+            const threeMonthsAgo = new Date();
+            threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+            
+            const oldTransfers = transfers.filter(t => new Date(t.createdAt) < threeMonthsAgo);
+            const oldDropouts = dropouts.filter(d => new Date(d.createdAt) < threeMonthsAgo);
+            
+            if (oldTransfers.length > 0 || oldDropouts.length > 0) {
+                const archive = {
+                    transfers: oldTransfers,
+                    dropouts: oldDropouts,
+                    archivedAt: new Date().toISOString()
+                };
+                
+                const archives = JSON.parse(localStorage.getItem('dataArchives') || '[]');
+                archives.push(archive);
+                localStorage.setItem('dataArchives', JSON.stringify(archives));
+                
+                // Alte Daten aus aktiven Arrays entfernen
+                transfers.splice(0, oldTransfers.length);
+                dropouts.splice(0, oldDropouts.length);
+                
+                saveData();
+                showToast(`${oldTransfers.length} alte Transaktionen archiviert`, 'success');
+            }
+        }
+
+        // Keyboard-Shortcuts und Drag & Drop
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                // Strg + N: Neue Transaktion
+                if (e.ctrlKey && e.key === 'n') {
+                    e.preventDefault();
+                    showPage('transfers');
+                    document.getElementById('newTransferBtn').click();
+                }
+                
+                // Strg + S: Speichern
+                if (e.ctrlKey && e.key === 's') {
+                    e.preventDefault();
+                    saveData();
+                    showToast('Daten gespeichert', 'success');
+                }
+                
+                // Strg + F: Suchen
+                if (e.ctrlKey && e.key === 'f') {
+                    e.preventDefault();
+                    const activeTable = document.querySelector('table:not([style*="display: none"])');
+                    if (activeTable) {
+                        const searchInput = activeTable.parentNode.querySelector('input[placeholder*="Suchen"]');
+                        if (searchInput) searchInput.focus();
+                    }
+                }
+                
+                // Escape: Modal schließen
+                if (e.key === 'Escape') {
+                    const modals = document.querySelectorAll('.fixed');
+                    modals.forEach(modal => modal.remove());
+                }
+            });
+        }
+
+        function setupDragAndDrop() {
+            // Drag & Drop für Datei-Uploads
+            const dropZones = document.querySelectorAll('.drop-zone');
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    zone.classList.add('border-blue-500', 'bg-blue-50');
+                });
+                
+                zone.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    zone.classList.remove('border-blue-500', 'bg-blue-50');
+                });
+                
+                zone.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    zone.classList.remove('border-blue-500', 'bg-blue-50');
+                    
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        handleFileUpload(files[0], zone);
+                    }
+                });
+            });
+        }
+
+        function handleFileUpload(file, dropZone) {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'w-20 h-20 object-cover rounded';
+                    dropZone.innerHTML = '';
+                    dropZone.appendChild(img);
+                    
+                    // Bild in localStorage speichern
+                    const imageData = e.target.result;
+                    localStorage.setItem(`profileImage_${Date.now()}`, imageData);
+                };
+                reader.readAsDataURL(file);
+                showToast('Bild erfolgreich hochgeladen', 'success');
+            } else {
+                showToast('Nur Bilddateien werden unterstützt', 'error');
+            }
+        }
+
+
+
+        // Initialisierung aller neuen Features
+        function initializeAllFeatures() {
+            // Live-Validierung aktivieren
+            setupLiveValidation();
+            
+            // Suchfunktionen zu Tabellen hinzufügen
+            setTimeout(() => {
+                addSearchToTable('transfersTable', 'Transaktionen durchsuchen...');
+                addSearchToTable('dropoutsTable', 'Dropouts durchsuchen...');
+                addSearchToTable('usersTable', 'Mitarbeiter durchsuchen...');
+                addSearchToTable('shiftsTable', 'Schichten durchsuchen...');
+            }, 1000);
+            
+            // Tabellen sortierbar machen
+            setTimeout(() => {
+                makeTableSortable('transfersTable');
+                makeTableSortable('dropoutsTable');
+                makeTableSortable('usersTable');
+                makeTableSortable('shiftsTable');
+            }, 1500);
+            
+            // Dashboard-Filter hinzufügen
+            setTimeout(() => {
+                addDashboardFilters();
+            }, 2000);
+            
+            // Bulk-Operationen hinzufügen
+            setTimeout(() => {
+                addBulkOperations();
+            }, 2500);
+            
+            // Schichtplan-Vorlagen hinzufügen
+            setTimeout(() => {
+                addShiftTemplates();
+                addVacationPlanning();
+            }, 3000);
+            
+            // Überstunden-Bericht hinzufügen
+            setTimeout(() => {
+                addOvertimeReport();
+            }, 3500);
+            
+            // Erweiterte Berichte hinzufügen
+            setTimeout(() => {
+                addAdvancedReports();
+            }, 4000);
+            
+            // Konfigurationseinstellungen hinzufügen
+            setTimeout(() => {
+                addConfigurationSettings();
+            }, 4500);
+            
+            // Paginierung zu Tabellen hinzufügen
+            setTimeout(() => {
+                addPagination('transfersTable');
+                addPagination('dropoutsTable');
+                addPagination('usersTable');
+                addPagination('shiftsTable');
+            }, 5000);
+            
+            // Automatisches Speichern einrichten
+            setupAutoSave();
+            
+            // Keyboard-Shortcuts aktivieren
+            setupKeyboardShortcuts();
+            
+            // Drag & Drop aktivieren
+            setupDragAndDrop();
+            
+
+            
+            // Datenarchivierung alle 24 Stunden
+            setInterval(archiveOldData, 24 * 60 * 60 * 1000);
+            
+            showToast('Alle Features erfolgreich geladen!', 'success');
+        }
+
+        function sortTable(tableId, columnIndex) {
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            const isNumeric = !isNaN(parseFloat(rows[0]?.cells[columnIndex]?.textContent));
+            const currentOrder = table.dataset.sortOrder === 'asc' ? 'desc' : 'asc';
+            
+            rows.sort((a, b) => {
+                let aVal = a.cells[columnIndex]?.textContent?.trim() || '';
+                let bVal = b.cells[columnIndex]?.textContent?.trim() || '';
+                
+                if (isNumeric) {
+                    aVal = parseFloat(aVal) || 0;
+                    bVal = parseFloat(bVal) || 0;
+                } else {
+                    aVal = aVal.toLowerCase();
+                    bVal = bVal.toLowerCase();
+                }
+                
+                if (currentOrder === 'asc') {
+                    return aVal > bVal ? 1 : -1;
+                } else {
+                    return aVal < bVal ? 1 : -1;
+                }
+            });
+            
+            // Sortier-Indikatoren aktualisieren
+            const headers = table.querySelectorAll('th');
+            headers.forEach((header, i) => {
+                const indicator = header.querySelector('span');
+                if (i === columnIndex) {
+                    indicator.textContent = currentOrder === 'asc' ? '↑' : '↓';
+                    indicator.className = 'ml-2 text-blue-500 font-bold';
+                } else {
+                    indicator.textContent = '↕';
+                    indicator.className = 'ml-2 text-gray-400';
+                }
+            });
+            
+            // Reihen neu anordnen
+            rows.forEach(row => tbody.appendChild(row));
+            table.dataset.sortOrder = currentOrder;
+        }
+        
+        // ===== RESPONSIVE DESIGN FUNKTIONEN =====
+        
+        // Mobile Menu Toggle - VEREINFACHT
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            console.log('🔄 Toggle Mobile Menu');
+            
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                console.log('📱 Sidebar geschlossen');
+            } else {
+                sidebar.classList.add('open');
+                console.log('📱 Sidebar geöffnet');
+            }
+        }
+        
+        // Responsive Layout anpassen - VEREINFACHT
+        function adjustLayout() {
+            const width = window.innerWidth;
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            const header = document.querySelector('header');
+            const mobileToggle = document.getElementById('mobile-menu-toggle');
+            
+            console.log('🔄 Passe Layout an für Bildschirmbreite:', width);
+            
+            if (width <= 768) {
+                // Mobile Layout
+                console.log('📱 Mobile Layout aktiviert');
+                sidebar.classList.remove('open');
+                mobileToggle.style.display = 'block';
+                
+            } else if (width <= 1200) {
+                // Tablet Layout
+                console.log('📱 Tablet Layout aktiviert');
+                mobileToggle.style.display = 'none';
+                
+            } else {
+                // Desktop Layout
+                console.log('🖥️ Desktop Layout aktiviert');
+                mobileToggle.style.display = 'none';
+            }
+        }
+        
+        // Tabellen responsive machen
+        function makeTablesResponsive() {
+            const tables = document.querySelectorAll('table');
+            tables.forEach(table => {
+                if (!table.classList.contains('responsive-table')) {
+                    table.classList.add('responsive-table');
+                }
+            });
+        }
+        
+        // Karten responsive machen
+        function makeCardsResponsive() {
+            const cards = document.querySelectorAll('.bg-white.rounded-lg.shadow');
+            cards.forEach(card => {
+                if (!card.classList.contains('responsive-card')) {
+                    card.classList.add('responsive-card');
+                }
+            });
+        }
+        
+        // Formulare responsive machen
+        function makeFormsResponsive() {
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                if (!form.classList.contains('responsive-form')) {
+                    form.classList.add('responsive-form');
+                }
+            });
+        }
+        
+        // Window Resize Event
+        window.addEventListener('resize', adjustLayout);
+        
+        // Initial Layout anpassen - VEREINFACHT
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 DOM geladen - Initialisiere Layout...');
+            setTimeout(() => {
+                try {
+                    adjustLayout();
+                    console.log('✅ Layout erfolgreich angepasst');
+                } catch (error) {
+                    console.error('❌ Fehler beim Anpassen des Layouts:', error);
+                }
+            }, 100);
+        });
+        
+        // Window Resize Event
+        window.addEventListener('resize', function() {
+            console.log('🔄 Fenster geändert - Passe Layout an...');
+            setTimeout(adjustLayout, 100);
+        });
+        
+        // Touch Events für Mobile
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+        
+        document.addEventListener('touchend', function(e) {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+        
+        function handleSwipe() {
+            const sidebar = document.getElementById('sidebar');
+            const swipeThreshold = 50;
+            
+            if (touchEndX < touchStartX - swipeThreshold) {
+                // Swipe nach links - Sidebar schließen
+                if (sidebar.classList.contains('open')) {
+                    toggleMobileMenu();
+                }
+            } else if (touchEndX > touchStartX + swipeThreshold) {
+                // Swipe nach rechts - Sidebar öffnen
+                if (!sidebar.classList.contains('open')) {
+                    toggleMobileMenu();
+                }
+            }
+        }
     </script>
 </body>
 </html>

@@ -1,139 +1,227 @@
-# Geldtransfer-Tracker
+# 🚀 Geldtransfer Tracker - Ein-Klick-Installation
 
-Eine Mitarbeiter-Kontrollanwendung für Geldtransfer-Shops (Western Union, Ria, MoneyGram) mit umfassenden Verwaltungsfunktionen.
+Ein modernes Web-Interface für die Verwaltung von Geldtransfers mit automatischer MongoDB-Installation.
 
-## 🚀 Features
+## ✨ Features
 
-### Kernfunktionen
-- **Geldtransfer-Verfolgung**: Überwachung von Transaktionen bei Western Union, Ria und MoneyGram
-- **Mitarbeiter-Management**: Rollenbasierte Zugriffskontrolle (Admin/Mitarbeiter)
-- **Schichtwechsel-System**: Protokollierung von Schichtwechseln mit Unterschriften
-- **Kassenkontrolle**: Überwachung von Kassenabhebungen und Geldabholungen
-- **Audit-Log**: Vollständige Protokollierung aller kritischen Operationen
+- **Dashboard** mit Übersicht aller Transfers (Western Union, Ria, MoneyGram)
+- **Transfer-Management** - Erstellen, Anzeigen, Stornieren
+- **Dropout-Management** - Kassenabhebungen und Stornierungen
+- **Mitarbeiter-Verwaltung** - Vollständiges CRUD-System
+- **Schicht-Management** - Zeiterfassung und Überstunden
+- **Sicherheits-Log** - Alle Aktionen werden protokolliert
+- **Rollen-basierte Berechtigung** - Admin, Manager, Mitarbeiter
 
-### Transaktionsverwaltung
-- Automatische Transaktionsnummern
-- Mitarbeiter- und Zeitstempel-Tracking
-- Verschiedene Transaktionstypen (Transfer, Stornierung, Drop-Out, Kassenabhebung)
-- Gebührenberechnung und Gesamtsummen
-- Bearbeitung und Stornierung von Transaktionen
+## 🛠️ Systemanforderungen
 
-### Dashboard
-- Übersichtliche Darstellung aller Anbieter
-- Schnellaktionen für häufige Aufgaben
-- Grafische Auswertungen (Balkendiagramme)
-- Echtzeit-Updates der Kassenstände
+- **Windows 10/11** (auch macOS und Linux unterstützt)
+- **Node.js** (Version 16 oder höher)
+- **Git** (für Versionskontrolle)
+- **Internetverbindung** (für automatische MongoDB-Installation)
 
-## 👥 Benutzerrollen
+## 🚀 Schnellstart (Ein-Klick-Installation)
 
-### Admin
-- Vollzugriff auf alle Funktionen
-- Mitarbeiter-Management
-- Transaktionsbearbeitung
-- Systemverwaltung
+### Option 1: Windows Batch-Datei (Empfohlen)
+```bash
+# Doppelklick auf install.bat
+# Oder in der Kommandozeile:
+install.bat
+```
 
-### Mitarbeiter
-- Transaktionserfassung
-- Schichtwechsel-Protokollierung
-- Kassenabhebungen
-- Geldabholungen
+### Option 2: PowerShell-Skript
+```powershell
+# PowerShell als Administrator starten
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.\install.ps1
+```
 
-## 🔐 Anmeldung
+### Option 3: Manuelle Installation
+```bash
+# 1. Dependencies installieren
+cd backend
+npm install
 
-**Admin-Account:**
-- Benutzername: `admin`
-- Passwort: `1234`
+# 2. Datenbank-Setup ausführen
+npm run setup
+
+# 3. Server starten
+npm run dev
+```
+
+## 📋 Was passiert bei der Installation?
+
+1. **✅ System-Checks** - Prüft Node.js und Git
+2. **📦 Dependencies** - Installiert alle benötigten Pakete
+3. **🗄️ MongoDB** - Installiert und konfiguriert automatisch
+4. **👤 Admin-Account** - Erstellt admin/1234
+5. **📊 Beispieldaten** - Fügt Demo-Daten hinzu
+6. **🔒 Sicherheit** - Konfiguriert JWT und Passwort-Hashing
+
+## 🔐 Standard-Login
+
+Nach der Installation kannst du dich mit folgenden Daten einloggen:
+
+| Benutzer | Passwort | Rolle |
+|----------|----------|-------|
+| `admin` | `1234` | Administrator |
+| `manager` | `manager123` | Manager |
+| `mitarbeiter` | `mitarbeiter123` | Mitarbeiter |
+
+## 🌐 Zugriff
+
+Nach dem Start des Servers:
+
+- **Frontend**: http://localhost:3000
+- **API**: http://localhost:3000/api
+- **MongoDB**: mongodb://localhost:27017/geldtransfer
 
 ## 📁 Projektstruktur
 
 ```
-Ordner/
-├── index-simple.html      # Hauptanwendung (HTML + JavaScript)
-├── README.md             # Projektdokumentation
-├── .gitignore           # Git-Ausschlussdateien
-└── src/                 # Quellcode-Verzeichnis
-    ├── components/      # UI-Komponenten
-    ├── lib/            # Hilfsfunktionen
-    └── types/          # TypeScript-Definitionen
+geldtransfer-tracker/
+├── frontend/                 # Frontend-Dateien
+│   └── index-simple.html    # Hauptanwendung
+├── backend/                  # Backend-Server
+│   ├── models/              # MongoDB-Schemas
+│   ├── routes/              # API-Endpoints
+│   ├── scripts/             # Setup-Skripte
+│   ├── package.json         # Dependencies
+│   └── server.js            # Express-Server
+├── config/                   # Konfiguration
+│   └── environment.js       # Umgebungsvariablen
+├── install.bat              # Windows-Installation
+├── install.ps1              # PowerShell-Installation
+└── README.md                # Diese Datei
 ```
 
-## 🛠️ Technologie-Stack
+## 🔧 Konfiguration
 
-- **Frontend**: HTML5, JavaScript (ES6+)
-- **Styling**: Tailwind CSS
-- **Datenpersistierung**: localStorage
-- **Icons**: Lucide Icons
-- **Charts**: Custom HTML/CSS Balkendiagramme
+Alle Einstellungen findest du in `config/environment.js`:
 
-## 🚀 Installation & Verwendung
+```javascript
+module.exports = {
+    PORT: 3000,                                    // Server-Port
+    MONGODB_URI: 'mongodb://localhost:27017/geldtransfer',
+    JWT_SECRET: 'geldtransfer_super_secret_key_2024',
+    ADMIN_USERNAME: 'admin',                       // Admin-Benutzername
+    ADMIN_PASSWORD: '1234',                        // Admin-Passwort
+    BCRYPT_ROUNDS: 12                             // Passwort-Hashing
+};
+```
 
-1. Repository klonen:
-   ```bash
-   git clone https://github.com/KajauHamaAmin/geldtransferneu.git
-   cd geldtransferneu
-   ```
+## 🚨 Fehlerbehebung
 
-2. Anwendung starten:
-   - Öffnen Sie `index-simple.html` in einem modernen Webbrowser
-   - Oder starten Sie einen lokalen Server:
-     ```bash
-     # Mit Python
-     python -m http.server 8000
-     
-     # Mit Node.js
-     npx serve .
-     ```
+### MongoDB startet nicht
+```bash
+# Windows: Service neu starten
+net stop MongoDB
+net start MongoDB
 
-3. Als Admin anmelden:
-   - Benutzername: `admin`
-   - Passwort: `1234`
+# Oder manuell starten
+"C:\Program Files\MongoDB\Server\6.0\bin\mongod.exe"
+```
 
-## 📊 Hauptfunktionen
+### Port bereits belegt
+```bash
+# Port in config/environment.js ändern
+PORT: 3001  # oder einen anderen freien Port
+```
 
-### Dashboard
-- Übersicht aller Geldtransfer-Anbieter
-- Schnellaktionen (Neue Transaktion, Kassenabhebung, etc.)
-- Grafische Darstellung der Kassenstände
+### Dependencies-Installation fehlgeschlagen
+```bash
+# Node.js neu installieren
+# npm Cache leeren
+npm cache clean --force
+npm install
+```
 
-### Transaktionen
-- Neue Transaktionen erstellen
-- Transaktionen bearbeiten und stornieren
-- Drop-Outs verwalten
-- Kassenabhebungen protokollieren
+## 📚 API-Dokumentation
+
+### Authentifizierung
+```bash
+POST /api/auth/login
+{
+    "username": "admin",
+    "password": "1234"
+}
+```
+
+### Transfers
+```bash
+GET    /api/transfers          # Alle Transfers
+POST   /api/transfers          # Neuen Transfer erstellen
+DELETE /api/transfers/:id      # Transfer stornieren
+GET    /api/transfers/stats    # Statistiken
+```
 
 ### Mitarbeiter
-- Mitarbeiter hinzufügen, bearbeiten und löschen
-- Rollen und Berechtigungen verwalten
-- Schichtwechsel protokollieren
+```bash
+GET    /api/users              # Alle Benutzer
+POST   /api/users              # Neuen Benutzer erstellen
+PUT    /api/users/:id          # Benutzer aktualisieren
+DELETE /api/users/:id          # Benutzer löschen
+```
 
-### Berichte
-- Export von Transaktionsdaten
-- Schichtwechsel-Protokolle
-- Audit-Logs
+## 🔒 Sicherheit
 
-## 🔧 Entwicklung
+- **JWT-Token** für Authentifizierung
+- **bcrypt** für Passwort-Hashing
+- **Helmet** für HTTP-Sicherheit
+- **Rate-Limiting** gegen DDoS-Angriffe
+- **CORS** konfiguriert für lokale Entwicklung
 
-### Lokale Entwicklung
-1. Repository klonen
-2. Änderungen vornehmen
-3. Tests durchführen
-4. Commits erstellen
-5. Push zu GitHub
+## 🚀 Deployment
 
-### Code-Struktur
-- Modulare JavaScript-Funktionen
-- Event-basierte Architektur
-- Responsive UI mit Tailwind CSS
-- Datenpersistierung über localStorage
+### Produktionsumgebung
+```bash
+# Umgebungsvariablen setzen
+export NODE_ENV=production
+export JWT_SECRET=dein_super_sicheres_secret
+export MONGODB_URI=mongodb://dein-server:27017/geldtransfer
 
-## 📝 Lizenz
+# Server starten
+npm start
+```
 
-Dieses Projekt ist für den internen Gebrauch in Geldtransfer-Shops entwickelt.
+### Docker (optional)
+```bash
+# MongoDB Container starten
+docker run -d -p 27017:27017 --name mongodb mongo:6.0
 
-## 🤝 Support
+# Anwendung starten
+npm run dev
+```
 
-Bei Fragen oder Problemen wenden Sie sich an das Entwicklungsteam.
+## 🤝 Beitragen
+
+1. Fork das Repository
+2. Erstelle einen Feature-Branch
+3. Committe deine Änderungen
+4. Push zum Branch
+5. Erstelle einen Pull Request
+
+## 📄 Lizenz
+
+MIT License - siehe [LICENSE](LICENSE) Datei für Details.
+
+## 🆘 Support
+
+Bei Problemen oder Fragen:
+
+1. **Issues** auf GitHub erstellen
+2. **README** durchlesen
+3. **Logs** überprüfen
+4. **Systemanforderungen** prüfen
+
+## 🎯 Roadmap
+
+- [ ] Dark Mode
+- [ ] Mobile App
+- [ ] Mehrsprachigkeit
+- [ ] Erweiterte Berichte
+- [ ] Backup-System
+- [ ] Multi-Tenant-Support
 
 ---
 
-**Entwickelt für professionelle Geldtransfer-Shop-Verwaltung**
+**Viel Erfolg mit dem Geldtransfer Tracker! 🎉**
