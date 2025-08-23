@@ -1783,7 +1783,7 @@
             }
         }
 
-                function loadData() {
+        function loadData() {
             try {
                 // Prüfen ob localStorage verfügbar ist
                 if (typeof(Storage) === "undefined") {
@@ -1809,7 +1809,7 @@
                      dropouts = JSON.parse(savedDropouts);
                      console.log('Dropouts geladen:', dropouts.length);
                  }
-                                if (savedUsers) {
+                                 if (savedUsers) {
                     try {
                         const loadedUsers = JSON.parse(savedUsers);
                         console.log('Benutzer aus LocalStorage geladen:', loadedUsers.length);
@@ -1869,7 +1869,7 @@
                         permissions: ['ALL']
                     }];
                     localStorage.setItem('geldtransfer_users', JSON.stringify(users));
-                                        console.log('🚨 Admin-Account wurde ERZWUNGEN!');
+                    console.log('🚨 Admin-Account wurde ERZWUNGEN!');
                 }
                  if (savedShifts) {
                      shifts = JSON.parse(savedShifts);
