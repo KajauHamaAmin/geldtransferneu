@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # MySQL Datenbank
+  mysql:
+    image: mysql:8.0
+    container_name: geldtransfer-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: geldtransfer_db
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - geldtransfer-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+    command: --default-authentication-plugin=mysql_native_password
+
+  # phpMyAdmin für Datenbankverwaltung
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: geldtransfer-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: password
+      PMA_ARBITRARY: 1
+    ports:
+      - "8080:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - geldtransfer-network
+
+  # Node.js Anwendung (optional - kann auch lokal laufen)
+  app:
+    build: .
+    container_name: geldtransfer-app
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: password
+      DB_NAME: geldtransfer_db
+      JWT_SECRET: geldtransfer-secret-key-2024-pro
+      PORT: 3002
+      NODE_ENV: production
+    ports:
+      - "3002:3002"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - geldtransfer-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/health/db"]
+      timeout: 10s
+      retries: 5
+      interval: 30s
+    profiles:
+      - docker
+
+# Volumes für persistente Daten
+volumes:
+  mysql_data:
+    driver: local
+
+# Netzwerk für die Services
+networks:
+  geldtransfer-network:
+    driver: bridge
