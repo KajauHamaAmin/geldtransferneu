@@ -1,14 +1,10 @@
+# Geldtransfer Tracker Pro - Git Ignore
+
 # Dependencies
 node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-
-# Build outputs
-dist/
-build/
-.next/
-out/
 
 # Environment variables
 .env
@@ -17,11 +13,79 @@ out/
 .env.test.local
 .env.production.local
 
-# IDE files
+# Logs
+logs/
+*.log
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory
+coverage/
+*.lcov
+
+# nyc test coverage
+.nyc_output
+
+# Dependency directories
+jspm_packages/
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Microbundle cache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# dotenv environment variables file
+.env.test
+
+# parcel-bundler cache
+.cache
+.parcel-cache
+
+# Next.js build output
+.next
+
+# Nuxt.js build / generate output
+.nuxt
+dist
+
+# Gatsby files
+.cache/
+public
+
+# Storybook build outputs
+.out
+.storybook-out
+
+# Temporary folders
+tmp/
+temp/
+
+# Editor directories and files
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
 
 # OS generated files
 .DS_Store
@@ -32,19 +96,33 @@ out/
 ehthumbs.db
 Thumbs.db
 
-# Logs
-logs
-*.log
+# Database
+*.sqlite
+*.db
 
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
+# Backup files
+*.bak
+*.backup
 
-# Coverage directory used by tools like istanbul
+# Build artifacts
+build/
+dist/
+out/
+
+# Test files
+test-results/
 coverage/
 
-# Temporary folders
-tmp/
-temp/
+# Documentation build
+docs/build/
+
+# Package files
+*.tgz
+*.tar.gz
+
+# Windows batch files (optional - uncomment if you want to ignore them)
+# *.bat
+
+# Docker
+.dockerignore
+docker-compose.override.yml

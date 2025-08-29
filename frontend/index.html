@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geldtransfer System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/uuid/8.3.2/uuid.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script src="mysql-status.js"></script>
+</head>
+<body class="bg-gray-100">
+    <!-- Main Container -->
+    <div class="flex h-screen bg-gray-100">
+        <!-- Sidebar -->
+        <div id="sidebar" class="bg-white shadow-lg w-64 flex-shrink-0">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold text-gray-800">Geldtransfer</h1>
+                <p class="text-gray-600 text-sm mt-2">Verwaltungssystem</p>
+            </div>
+            
+            <nav class="mt-6">
+                <div class="px-3 space-y-2">
+                    <a href="#" class="nav-item active" data-page="dashboardPage">
+                        <i data-lucide="home" class="w-5 h-5"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="transaktionenPage">
+                        <i data-lucide="credit-card" class="w-5 h-5"></i>
+                        <span>Transaktion</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="dropoutPage">
+                        <i data-lucide="minus-circle" class="w-5 h-5"></i>
+                        <span>DROP-OUT</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="kassePage">
+                        <i data-lucide="cash-register" class="w-5 h-5"></i>
+                        <span>Kasse Entnahme/Einnahme</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="anbieterPage">
+                        <i data-lucide="building" class="w-5 h-5"></i>
+                        <span>Anbieter</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="benutzerPage">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                        <span>Benutzer</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="schichtenPage">
+                        <i data-lucide="clock" class="w-5 h-5"></i>
+                        <span>SCHICHTEN</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="sicherheitPage">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                        <span>SICHERHEIT</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="einstellungenPage">
+                        <i data-lucide="cog" class="w-5 h-5"></i>
+                        <span>Einstellungen</span>
+                    </a>
+                </div>
+            </nav>
+            
+            <div class="mt-auto p-6">
+                <div id="userStatus" class="text-sm text-gray-600 mb-2">Angemeldet als: <strong>admin</strong></div>
+                <button id="logoutBtn" class="w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                    Abmelden
+                </button>
+                <button id="loginBtn" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 hidden">
+                    Anmelden
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Top Bar -->
+            <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button id="sidebarToggle" class="text-gray-500 hover:text-gray-700">
+                            <i data-lucide="menu" class="w-6 h-6"></i>
+                        </button>
+                        <h2 id="pageTitle" class="text-xl font-semibold text-gray-800">Dashboard</h2>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span id="currentUser" class="text-sm text-gray-600"></span>
+                        
+                        <!-- MySQL Verbindungsindikator -->
+                        <div class="flex items-center space-x-2">
+                            <div id="mysqlStatus" class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <span id="mysqlStatusText" class="text-sm text-gray-600">MySQL nicht verbunden</span>
+                        </div>
+                        
+                        <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <main class="flex-1 overflow-y-auto p-6">
+                <!-- Dashboard Page -->
+                <div id="dashboardPage" class="page-content">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        <!-- Western Union Card -->
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Western Union</h3>
+                                <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Gesamtumsatz:</span>
+                                    <span id="wuTotalRevenue" class="font-semibold text-green-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Verschickt:</span>
+                                    <span id="wuSent" class="font-semibold text-blue-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Geld abgeholt:</span>
+                                    <span id="wuPickedUp" class="font-semibold text-purple-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Kasse Einnahme:</span>
+                                    <span id="wuCashEinnahme" class="font-semibold text-green-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Kasse Entnahme:</span>
+                                    <span id="wuCashEntnahme" class="font-semibold text-red-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Dropouts:</span>
+                                    <span id="wuDropouts" class="font-semibold text-orange-600">0,00 €</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ria Card -->
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Ria Money Transfer</h3>
+                                <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Gesamtumsatz:</span>
+                                    <span id="riaTotalRevenue" class="font-semibold text-green-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Verschickt:</span>
+                                    <span id="riaSent" class="font-semibold text-blue-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Geld abgeholt:</span>
+                                    <span id="riaPickedUp" class="font-semibold text-purple-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Kasse Einnahme:</span>
+                                    <span id="riaCashEinnahme" class="font-semibold text-green-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Kasse Entnahme:</span>
+                                    <span id="riaCashEntnahme" class="font-semibold text-red-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Dropouts:</span>
+                                    <span id="riaDropouts" class="font-semibold text-orange-600">0,00 €</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MoneyGram Card -->
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">MoneyGram</h3>
+                                <div class="w-3 h-3 bg-purple-500 rounded-full"></div>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Gesamtumsatz:</span>
+                                    <span id="mgTotalRevenue" class="font-semibold text-green-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Verschickt:</span>
+                                    <span id="mgSent" class="font-semibold text-blue-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Geld abgeholt:</span>
+                                    <span id="mgPickedUp" class="font-semibold text-purple-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Kasse Einnahme:</span>
+                                    <span id="mgCashEinnahme" class="font-semibold text-green-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Kasse Entnahme:</span>
+                                    <span id="mgCashEntnahme" class="font-semibold text-red-600">0,00 €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Dropouts:</span>
+                                    <span id="mgDropouts" class="font-semibold text-orange-600">0,00 €</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activities -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Letzte Aktivitäten</h3>
+                        <div id="recentActivities" class="space-y-3">
+                            <!-- Activities will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaktionen Page -->
+                <div id="transaktionenPage" class="page-content hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">Transaktionen</h3>
+                        <button id="addTransaktionBtn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                            Neue Transaktion
+                        </button>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <div class="flex items-center space-x-4">
+                                <input type="text" id="transaktionSearch" placeholder="Suchen..." class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <select id="transaktionAnbieterFilter" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Alle Anbieter</option>
+                                    <option value="Western Union">Western Union</option>
+                                    <option value="Ria Money Transfer">Ria Money Transfer</option>
+                                    <option value="MoneyGram">MoneyGram</option>
+                                </select>
+                                <select id="transaktionTypeFilter" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Alle Typen</option>
+                                    <option value="verschickt">Verschickt</option>
+                                    <option value="abgeholt">Geld abgeholt</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">TRX-Nr</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anbieter</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Betrag + Gebühr</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Typ</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mitarbeiter</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeit</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transaktionenTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Transaktionen will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dropout Page -->
+                <div id="dropoutPage" class="page-content hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">DROP-OUT</h3>
+                        <button id="addDropoutBtn" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                            Neuer Dropout
+                        </button>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <div class="flex items-center space-x-4">
+                                <input type="text" id="dropoutSearch" placeholder="Suchen..." class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <select id="dropoutAnbieterFilter" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Alle Anbieter</option>
+                                    <option value="Western Union">Western Union</option>
+                                    <option value="Ria Money Transfer">Ria Money Transfer</option>
+                                    <option value="MoneyGram">MoneyGram</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Betrag (€)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anbieter</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grund</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mitarbeiter</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeit</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dropoutTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Dropouts will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kasse Page -->
+                <div id="kassePage" class="page-content hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">Kasse Entnahme/Einnahme</h3>
+                        <div class="space-x-2">
+                            <button id="addKasseEntnahmeBtn" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                                Entnahme
+                            </button>
+                            <button id="addKasseEinnahmeBtn" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                                Einnahme
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <div class="flex items-center space-x-4">
+                                <input type="text" id="kasseSearch" placeholder="Suchen..." class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <select id="kasseTypeFilter" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Alle Typen</option>
+                                    <option value="entnahme">Entnahme</option>
+                                    <option value="einnahme">Einnahme</option>
+                                </select>
+                                <select id="kasseAnbieterFilter" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Alle Anbieter</option>
+                                    <option value="Western Union">Western Union</option>
+                                    <option value="Ria Money Transfer">Ria Money Transfer</option>
+                                    <option value="MoneyGram">MoneyGram</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Typ</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Betrag (€)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anbieter</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grund</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mitarbeiter</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zeit</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="kasseTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Kasse entries will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other pages will be added here -->
+                <div id="anbieterPage" class="page-content hidden">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">Anbieter</h3>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <p class="text-gray-600">Anbieter-Verwaltung wird implementiert...</p>
+                    </div>
+                </div>
+
+                <div id="benutzerPage" class="page-content hidden">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">Benutzer</h3>
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-semibold text-gray-900">Mitarbeiter verwalten</h2>
+                            <button id="addUserBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700">
+                                Neuen Mitarbeiter hinzufügen
+                            </button>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benutzername</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rolle</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aktionen</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersList" class="bg-white divide-y divide-gray-200">
+                                    <!-- Benutzer werden hier dynamisch geladen -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Mitarbeiter hinzufügen Modal -->
+                    <div id="userModal" class="modal fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+                        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+                            <div class="mt-3">
+                                <h3 class="text-lg font-medium text-gray-900 mb-4">Neuen Mitarbeiter hinzufügen</h3>
+                                <form id="userForm">
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Benutzername</label>
+                                        <input type="text" id="userUsername" name="username" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Passwort</label>
+                                        <input type="password" id="userPassword" name="password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Vorname</label>
+                                        <input type="text" id="userFirstName" name="firstName" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Nachname</label>
+                                        <input type="text" id="userLastName" name="lastName" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Rolle</label>
+                                        <select id="userRole" name="role" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                                            <option value="MITARBEITER">Mitarbeiter</option>
+                                            <option value="ADMIN">Administrator</option>
+                                            <option value="MANAGER">Manager</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex justify-end space-x-3">
+                                        <button type="button" class="close-modal bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400">Abbrechen</button>
+                                        <button type="submit" id="userSaveBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700">Speichern</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Login Modal -->
+                <div id="loginModal" class="modal fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+                    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+                        <div class="mt-3">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">Anmelden</h3>
+                            <form id="loginForm">
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700">Benutzername</label>
+                                    <input type="text" id="loginUsername" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700">Passwort</label>
+                                    <input type="password" id="loginPassword" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                                </div>
+                                <div class="flex justify-end space-x-3">
+                                    <button type="button" class="close-modal bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400">Abbrechen</button>
+                                    <button type="submit" id="loginSaveBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700">Anmelden</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="auditPage" class="page-content hidden">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">Audit</h3>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <p class="text-gray-600">Audit-Funktionalität wird implementiert...</p>
+                    </div>
+                </div>
+
+                <div id="schichtenPage" class="page-content hidden">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">SCHICHTEN</h3>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <p class="text-gray-600">Schichtverwaltung wird implementiert...</p>
+                    </div>
+                </div>
+
+                <div id="adminPage" class="page-content hidden">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">ADMIN</h3>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <p class="text-gray-600">Admin-Funktionen werden implementiert...</p>
+                    </div>
+                </div>
+
+                <div id="sicherheitPage" class="page-content hidden">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">SICHERHEIT</h3>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <p class="text-gray-600">Sicherheitsfunktionen werden implementiert...</p>
+                    </div>
+                </div>
+
+                <div id="einstellungenPage" class="page-content hidden">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">Einstellungen</h3>
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <p class="text-gray-600">Einstellungen werden implementiert...</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Transaktion Modal -->
+    <div id="transaktionModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-96">
+            <h3 class="text-lg font-semibold mb-4">Neue Transaktion</h3>
+            <form id="transaktionForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">TRX-Nr</label>
+                    <input type="text" id="transaktionTRX" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-100" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Transaktionsbetrag (€)</label>
+                    <input type="number" id="transaktionBetrag" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Gebühr (€)</label>
+                    <input type="number" id="transaktionGebuehr" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Anbieter</label>
+                    <select id="transaktionAnbieter" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <option value="">Anbieter auswählen</option>
+                        <option value="Western Union">Western Union</option>
+                        <option value="Ria Money Transfer">Ria Money Transfer</option>
+                        <option value="MoneyGram">MoneyGram</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Typ</label>
+                    <select id="transaktionType" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <option value="">Typ auswählen</option>
+                        <option value="verschickt">Wird das Geld verschickt</option>
+                        <option value="abgeholt">Kunde holt das Geld ab</option>
+                    </select>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="submit" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        Speichern
+                    </button>
+                    <button type="button" id="cancelTransaktionBtn" class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2">
+                        Abbrechen
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dropout Modal -->
+    <div id="dropoutModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-96">
+            <h3 class="text-lg font-semibold mb-4">Neuer DROP-OUT</h3>
+            <form id="dropoutForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Betrag (€)</label>
+                    <input type="number" id="dropoutAmount" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Anbieter</label>
+                    <select id="dropoutAnbieter" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <option value="">Anbieter auswählen</option>
+                        <option value="Western Union">Western Union</option>
+                        <option value="Ria Money Transfer">Ria Money Transfer</option>
+                        <option value="MoneyGram">MoneyGram</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Grund</label>
+                    <input type="text" id="dropoutReason" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" id="dropoutSaveBtn" class="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                        Speichern
+                    </button>
+                    <button type="button" id="cancelDropoutBtn" class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2">
+                        Abbrechen
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Kasse Modal -->
+    <div id="kasseModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-96">
+            <h3 id="kasseModalTitle" class="text-lg font-semibold mb-4">Kasse</h3>
+            <form id="kasseForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Typ</label>
+                    <select id="kasseType" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" required>
+                        <option value="">Typ auswählen</option>
+                        <option value="einnahme">Einnahme</option>
+                        <option value="entnahme">Entnahme</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Betrag (€)</label>
+                    <input type="number" id="kasseAmount" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Anbieter</label>
+                    <select id="kasseAnbieter" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <option value="">Anbieter auswählen</option>
+                        <option value="Western Union">Western Union</option>
+                        <option value="Ria Money Transfer">Ria Money Transfer</option>
+                        <option value="MoneyGram">MoneyGram</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Grund</label>
+                    <input type="text" id="kasseReason" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" id="kasseSaveBtn" class="flex-1 bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                        Speichern
+                    </button>
+                    <button type="button" id="cancelKasseBtn" class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2">
+                        Abbrechen
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
